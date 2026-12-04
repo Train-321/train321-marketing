@@ -81,7 +81,16 @@ export async function getRbsCourses(ids: number[] = []): Promise<CartCourse[]> {
  * as-is so the route handlers can pass the LMS's own messages through.
  */
 export async function adsPost(
-  path: "quote" | "check-email" | "checkout" | "checkout-existing",
+  path:
+    | "quote"
+    | "check-email"
+    | "checkout"
+    | "checkout-existing"
+    // Quick checkout + the "finish your account" steps.
+    | "quick-checkout"
+    | "setup/status"
+    | "setup/complete"
+    | "setup/resend",
   body: unknown,
   bearer?: string
 ): Promise<{ status: number; data: Record<string, unknown> | null }> {

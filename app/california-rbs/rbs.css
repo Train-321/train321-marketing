@@ -950,3 +950,18 @@ body:has(.t321-rbs) #t321-chat-panel { display: none !important; }
   .t321-rbs .rbs-namebar--cta { justify-items: stretch; }
   .t321-rbs .rbs-namebar--cta button { width: 100%; justify-content: center; padding: 14px 20px; }
 }
+/* "Finish your account" page (/california-rbs/finish) for quick-checkout buyers. */
+.t321-rbs .rbs-finish { padding: 40px 0 64px; min-height: 60vh; background: var(--rbs-soft); }
+.t321-rbs .rbs-finish .rbs-card { margin: 0 auto; }
+.t321-rbs .rbs-finish__card { text-align: left; }
+.t321-rbs .rbs-finish__h { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.01em; color: var(--rbs-navy); }
+.t321-rbs .rbs-finish__sub { margin-top: -6px; font-size: 0.95rem; line-height: 1.55; color: var(--rbs-muted); }
+.t321-rbs .rbs-finish__sub strong { color: var(--rbs-ink); }
+.t321-rbs .rbs-finish__verified {
+  display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 6px 12px; border-radius: 999px;
+  font-size: 0.82rem; font-weight: 700; color: #1f7a45; background: #e9f6ef; border: 1px solid #c4e6d3;
+}
+.t321-rbs .rbs-finish__form { display: grid; gap: 12px; }
+@media (max-width: 599.98px) {
+  .t321-rbs .rbs-finish { padding: 20px 0 40px; }
+}

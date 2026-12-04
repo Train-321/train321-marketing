@@ -41,6 +41,16 @@ const EMAIL_CHECK_TIMEOUT = 5000;
 /** Show the "Just me / My team" switch. Off: the page always sells to
  *  individuals ("Just me"); the team checkout code stays for later. */
 const SHOW_TEAM_OPTION = false;
+/**
+ * Quick checkout: pay with just name, email and card — no account check before
+ * payment and no password. After payment the LMS matches the email: an
+ * existing account gets the course (course-assigned email + invoice); a new
+ * email gets an account + invoice + a "finish your account" link (verify
+ * email → password → address). false = the previous flow, unchanged.
+ */
+const QUICK_CHECKOUT = true;
+/** Where an existing account signs in. */
+const APP_LOGIN = `${(process.env.NEXT_PUBLIC_APP_BASE || "https://lms.train321.com").replace(/\/+$/, "")}/#/login`;
 /** A team account starts at 5 employees (and 1 location). */
 const MIN_EMPLOYEES = 5;
 
@@ -315,6 +325,9 @@ function CheckoutForm({
   // Answers already fetched this visit, so going back to an email is instant.
   const seen = useRef(new Map<string, Identity>());
   const lookUp = async (addr: string) => {
+    // Quick checkout: no account check before payment (the LMS matches the
+    // email after payment instead).
+    if (QUICK_CHECKOUT && audience !== "company") return;
     const a = addr.trim();
     if (!EMAIL.test(a) || checkedFor.current === a.toLowerCase()) return;
     checkedFor.current = a.toLowerCase();
@@ -411,6 +424,9 @@ function CheckoutForm({
   const [done, setDone] = useState<CartCourse[] | null>(null);
   // Company purchase result (its admin sign-in link) from the cart's checkout.
   const [companyDone, setCompanyDone] = useState<CheckoutResult | null>(null);
+  // Quick checkout result: was the email an existing account or a new one?
+  const [quickDone, setQuickDone] = useState<{ account: "existing" | "new"; email: string } | null>(null);
+  const [resent, setResent] = useState<"idle" | "sending" | "sent">("idle");
   const startedCheckout = useRef(false);
   const items = cart.map((c) => ({
     item_id: String(c.id),
@@ -437,6 +453,75 @@ function CheckoutForm({
 
     const addr = email.trim();
     if (!EMAIL.test(addr)) return fail("Enter a valid email address.");
+
+    // ── Quick checkout: name + email + card, straight to payment ──
+    if (QUICK_CHECKOUT && !isCompany) {
+      if (!firstName.trim() || !lastName.trim()) return fail("Enter your first and last name as they should appear on your certificate.");
+      setBusy(true);
+      if (demo) {
+        // Demo: nothing is sent. An email starting with "existing" plays an existing account.
+        await new Promise((r) => window.setTimeout(r, 1200));
+        setBusy(false);
+        setQuickDone({ account: /^existing/i.test(addr) ? "existing" : "new", email: addr });
+        setDone(cart);
+        return;
+      }
+      let cardToken = "";
+      if (dueToday > 0) {
+        const card = elements?.getElement(CardElement) ?? null;
+        if (!stripe || !card) return fail("Payment is still loading. Try again in a moment.");
+        const { token, error: tokErr } = await stripe.createToken(card, { name: `${firstName.trim()} ${lastName.trim()}` });
+        if (tokErr || !token) return fail(tokErr?.message || "We couldn't verify that card.");
+        cardToken = token.id;
+      }
+      const res = await fetch("/api/ads/ca-rbs/quick-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
+          email: addr,
+          state: stateCode || "CA",
+          card_token: cardToken,
+          card_name: `${firstName.trim()} ${lastName.trim()}`,
+          promo_code: promoCode,
+          course_ids: courseIds,
+          attribution: attribution.current
+        })
+      });
+      const d = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+      if (!res.ok || !d?.success) {
+        if (d?.already_enrolled) {
+          // Nothing was charged. All held → "already enrolled" screen; some →
+          // drop those lines and let them pay for the rest.
+          const refused = Array.isArray(d.refused_course_ids) ? (d.refused_course_ids as unknown[]).map(Number) : [];
+          const held = refused.length ? refused : courseIds;
+          setHeldIds((h) => Array.from(new Set([...h, ...held])));
+          if (cart.every((c) => held.includes(c.id))) {
+            setBusy(false);
+            return;
+          }
+          const names = cart.filter((c) => held.includes(c.id)).map((c) => c.name);
+          setRemoved((r) => Array.from(new Set([...r, ...courses.filter((c) => held.includes(c.id)).map((c) => c.id)])));
+          setAdded((a) => a.filter((id) => !held.includes(id)));
+          return fail(
+            `This email is already enrolled in ${names.join(" and ")}, so we took ${names.length === 1 ? "it" : "them"} out of your order. Your card has not been charged — check the new total and pay again.`
+          );
+        }
+        return fail((typeof d?.message === "string" && d.message) || "We couldn't complete your enrollment. Your card has not been charged.");
+      }
+      trackPurchase({
+        transactionId: (d.chargeId as string | null) || `ca-rbs-${Date.now()}`,
+        value: Number(d.amount ?? dueToday),
+        items,
+        ...(promoCode ? { coupon: promoCode } : {})
+      });
+      setQuickDone({ account: d.account === "existing" ? "existing" : "new", email: String(d.email || addr) });
+      setBusy(false);
+      setDone(cart);
+      return;
+    }
+
     if (identity === "unknown" || identity === "checking") {
       await lookUp(addr);
       return;
@@ -701,11 +786,93 @@ function CheckoutForm({
               <i className="fas fa-rotate-right" aria-hidden="true" /> Run the demo again
             </button>
           </>
+        ) : QUICK_CHECKOUT && !isCompany ? (
+          // Quick checkout has no password on the page: sign in as usual.
+          <a className="rbs-btn rbs-btn--pay" href={APP_LOGIN}>
+            Sign in to my course <i className="fas fa-arrow-right" aria-hidden="true" />
+          </a>
         ) : (
           <button type="button" className="rbs-btn rbs-btn--pay" onClick={() => startCourse()} disabled={starting}>
             {starting ? <span className="rbs-spin" aria-hidden="true" /> : null}
             Go to my course <i className="fas fa-arrow-right" aria-hidden="true" />
           </button>
+        )}
+      </div>
+    );
+  }
+
+  // Quick checkout results.
+  if (done && quickDone) {
+    const what =
+      done.length === 1 ? <strong>{done[0].name}</strong> : <>your <strong>{done.length} courses</strong></>;
+    const resend = async () => {
+      setResent("sending");
+      try {
+        await fetch("/api/ads/ca-rbs/setup/resend", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: quickDone.email })
+        });
+      } catch {
+        /* same message either way */
+      }
+      setResent("sent");
+    };
+    return (
+      <div className="rbs-card rbs-done" role="status" ref={doneRef} tabIndex={-1}>
+        <span className="rbs-done__ic" aria-hidden="true">
+          <i className={quickDone.account === "existing" ? "fas fa-check" : "fas fa-envelope-open-text"} />
+        </span>
+        {quickDone.account === "existing" ? (
+          <>
+            <h2>You&rsquo;re enrolled!</h2>
+            <p>
+              We added {what} to your Train 321 account (<strong>{quickDone.email}</strong>). We&rsquo;ve emailed your invoice
+              and a confirmation. Sign in as usual to start.
+            </p>
+          </>
+        ) : (
+          <>
+            <h2>Payment received &mdash; check your email</h2>
+            <p>
+              Your course ({what}) is reserved for you. We sent your invoice and a
+              link to <strong>{quickDone.email}</strong>: open it to verify your email, choose a password and add your address,
+              and you&rsquo;ll go straight to your course.
+            </p>
+          </>
+        )}
+        {isRbsDefault && (
+          <ol className="rbs-done__next">
+            <li>Complete the training online.</li>
+            <li>We report your completion to California ABC within 24 hours.</li>
+            <li>Pass the ABC exam on the RBS Portal within 30 days.</li>
+          </ol>
+        )}
+        {demo ? (
+          <>
+            <p className="rbs-demo-note">
+              <i className="fas fa-flask" aria-hidden="true" /> Demo run: no account was created, nothing was charged and no
+              email was sent.
+            </p>
+            <button type="button" className="rbs-btn rbs-btn--pay" onClick={() => window.location.reload()}>
+              <i className="fas fa-rotate-right" aria-hidden="true" /> Run the demo again
+            </button>
+          </>
+        ) : quickDone.account === "existing" ? (
+          <a className="rbs-btn rbs-btn--pay" href={APP_LOGIN}>
+            Sign in to start <i className="fas fa-arrow-right" aria-hidden="true" />
+          </a>
+        ) : (
+          <p className="rbs-pay-note">
+            Didn&rsquo;t get it? Check your spam folder or{" "}
+            {resent === "sent" ? (
+              <strong>a new link is on its way.</strong>
+            ) : (
+              <button type="button" className="rbs-textbtn" onClick={resend} disabled={resent === "sending"}>
+                {resent === "sending" ? "sending…" : "send it again"}
+              </button>
+            )}
+          </p>
         )}
       </div>
     );
@@ -777,11 +944,21 @@ function CheckoutForm({
   // gets a "use a different email" message instead of the password form, and
   // the payment part stays hidden.
   const isNew = identity === "new";
+  // The card field is open for a new buyer, or always in quick checkout.
+  const cardOpen = isNew || (QUICK_CHECKOUT && !isCompany);
 
   // The Pay button stays disabled until everything it needs is filled in;
   // the hint under it names the first thing still missing.
   const missing = (() => {
     if (cart.length === 0) return "Add a course to continue.";
+    // Quick checkout: a valid email, a name and the card — nothing else.
+    if (QUICK_CHECKOUT && !isCompany) {
+      if (!EMAIL.test(email.trim())) return "Enter your email to continue.";
+      if (!firstName.trim() || !lastName.trim()) return "Enter your first and last name.";
+      if (dueToday > 0 && !cardComplete && !demo) return "Enter your card details.";
+      if (pricing) return "Updating your total…";
+      return null;
+    }
     if (identity === "checking") return "Checking your email…";
     if (!known) return "Enter your email to continue.";
     if (identity === "existing") return "Use a different email to continue.";
@@ -982,7 +1159,7 @@ function CheckoutForm({
             </div>
           )}
 
-          {identity === "new" && (
+          {(identity === "new" || (QUICK_CHECKOUT && !isCompany)) && (
             <div className="rbs-row">
               <label className="rbs-field">
                 <span>First name</span>
@@ -1067,12 +1244,13 @@ function CheckoutForm({
                 ) : (
                   // Locked until the email check has finished (new or returning
                   // buyer known); it unlocks by itself as soon as it's done.
-                  <div className={`rbs-card-el${isNew ? "" : " is-locked"}`} title={isNew ? undefined : "Enter your email first"}>
+                  // Quick checkout: always open (no email check to wait for).
+                  <div className={`rbs-card-el${cardOpen ? "" : " is-locked"}`} title={cardOpen ? undefined : "Enter your email first"}>
                     <CardElement
                       onChange={(e) => setCardComplete(e.complete)}
                       onReady={() => setCardComplete(false)}
                       options={{
-                        disabled: !isNew,
+                        disabled: !cardOpen,
                         style: {
                           base: { fontSize: "16px", color: "#0f2137", fontFamily: "Inter, system-ui, sans-serif", "::placeholder": { color: "#8a97a6" } },
                           invalid: { color: "#a1222e" }
