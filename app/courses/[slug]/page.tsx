@@ -177,6 +177,8 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
   const courseLd = {
     "@context": "https://schema.org",
     "@type": "Course",
+    // Blog posts point at this node by @id instead of restating the course.
+    "@id": `${SITE_URL}/courses/${course.slug}#course`,
     name: course.title,
     description: plainText(course.summary || course.tagline),
     url: `${SITE_URL}/courses/${course.slug}`,

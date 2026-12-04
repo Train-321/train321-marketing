@@ -167,7 +167,10 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
     ...(post.category ? { articleSection: post.category } : {}),
     ...(courseLinks.length
       ? {
-          about: courseLinks.map((c) => ({ "@type": "Course", name: c.label, url: `${SITE_URL}/courses/${c.slug}` }))
+          // A reference to the course page's Course node. A full "@type":
+          // "Course" here, with no description, provider or offers, is an
+          // invalid Course item (Semrush flagged all 18 posts that carry one).
+          about: courseLinks.map((c) => ({ "@id": `${SITE_URL}/courses/${c.slug}#course` }))
         }
       : {})
   };
