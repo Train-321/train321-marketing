@@ -864,14 +864,17 @@ function CheckoutForm({
           </a>
         ) : (
           <p className="rbs-pay-note">
-            Didn&rsquo;t get it? Check your spam folder or{" "}
+            Didn&rsquo;t get it? Check your spam folder.
+            {/* "or send it again" hidden for now (not removed) — restore by
+                changing the line above back to "…spam folder or{" "}" and
+                uncommenting this block.
             {resent === "sent" ? (
               <strong>a new link is on its way.</strong>
             ) : (
               <button type="button" className="rbs-textbtn" onClick={resend} disabled={resent === "sending"}>
                 {resent === "sending" ? "sending…" : "send it again"}
               </button>
-            )}
+            )} */}
           </p>
         )}
       </div>
