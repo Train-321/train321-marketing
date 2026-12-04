@@ -25,7 +25,10 @@ const tidy = (s: string) => s.trim().replace(/\s+/g, " ");
  * the checkout (the name is entered there). The name-field version is kept
  * below (withName) in case it's wanted back.
  */
-export function HeroNameBar({ withName = false }: { withName?: boolean }) {
+export function HeroNameBar({ withName = false, label }: { withName?: boolean; label?: string }) {
+  // The button says the price ("Start now — $15") when the page knows it:
+  // ad visitors decide on price, and it was nowhere on the first screen.
+  const text = label || "Get my certificate";
   const [name, setName] = useState("");
 
   const go = (e: React.FormEvent) => {
@@ -41,7 +44,7 @@ export function HeroNameBar({ withName = false }: { withName?: boolean }) {
       // id: the phone sticky Enroll bar appears once this has scrolled away.
       <form className="rbs-namebar rbs-namebar--cta" id="rbs-hero-cta" onSubmit={go}>
         <button type="submit">
-          Get my certificate <i className="fas fa-arrow-right" aria-hidden="true" />
+          {text} <i className="fas fa-arrow-right" aria-hidden="true" />
         </button>
       </form>
     );
@@ -140,8 +143,18 @@ export default function HeroCertificate({
             <i className="fas fa-paper-plane" /> Reported to ABC within 24 hrs
           </span>
         )}
+        {/* RBS: no "instant certificate" (the state certification comes from
+            ABC after its exam); say what is true the moment they pay. */}
         <span className="rbs-hero__chip rbs-hero__chip--b">
-          <i className="fas fa-download" /> Instant certificate download
+          {showChipA ? (
+            <>
+              <i className="fas fa-mobile-alt" /> Learn on your phone, at your pace
+            </>
+          ) : (
+            <>
+              <i className="fas fa-download" /> Instant certificate download
+            </>
+          )}
         </span>
         {fall && <RbsPumpkins className="rbs-fall-patch--cert" />}
       </div>
