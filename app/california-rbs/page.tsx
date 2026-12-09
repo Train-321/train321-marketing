@@ -327,6 +327,7 @@ export default async function CaliforniaRbsLanding({
               prefillName={one(sp.name) || (demo ? "Guest Tester" : "")}
               demo={demo}
               prefillPromo={one(sp.promo)}
+              autoPromo={(process.env.RBS_AUTO_PROMO || "").trim()}
               stateCode={linkState}
               isRbsDefault={isRbs}
               fall={fall}

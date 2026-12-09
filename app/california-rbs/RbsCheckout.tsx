@@ -109,6 +109,13 @@ type Props = {
   prefillEmail?: string;
   prefillName?: string;
   prefillPromo?: string;
+  /**
+   * LMS promo code applied on arrival (RBS_AUTO_PROMO, e.g. the Google Ads
+   * 20% off). A ?promo= in the link wins. If the LMS says the code isn't
+   * active (expired, switched off, deleted) it is dropped quietly and the
+   * buyer sees the normal price — no error.
+   */
+  autoPromo?: string;
   /** The link's state (?state=), used for the new account's profile. */
   stateCode?: string | null;
   /** True when the page sells California RBS (no ids in the URL): shows its inclusions. */
@@ -142,6 +149,7 @@ function CheckoutForm({
   prefillEmail = "",
   prefillName = "",
   prefillPromo = "",
+  autoPromo = "",
   stateCode = null,
   isRbsDefault = false,
   demo = false,
@@ -213,10 +221,24 @@ function CheckoutForm({
   const companyKey = companyLines.map((l) => `${l.id}:${l.users}:${l.isSeatBased ? 1 : 0}`).join("|");
 
   // ── Price ────────────────────────────────────────────────────────────
-  const [promoCode, setPromoCode] = useState(prefillPromo.trim());
+  // The automatic code only when the link didn't bring its own.
+  const autoCode = prefillPromo.trim() ? "" : autoPromo.trim();
+  const [promoCode, setPromoCode] = useState(prefillPromo.trim() || autoCode);
   const [promoOpen, setPromoOpen] = useState(Boolean(prefillPromo));
   const [promoInput, setPromoInput] = useState(prefillPromo);
   const [promoError, setPromoError] = useState<string | null>(null);
+  // The LMS didn't accept the code. A typed/linked one shows the error; the
+  // automatic one is dropped quietly (normal price, "Have a promo code?").
+  const rejectPromo = (code: string) => {
+    if (autoCode && code === autoCode) {
+      setPromoOpen(false);
+      setPromoInput("");
+      setPromoError(null);
+    } else {
+      setPromoError(`"${code}" isn't a valid or active code.`);
+    }
+    setPromoCode("");
+  };
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoting, setQuoting] = useState(true);
 
@@ -237,8 +259,7 @@ function CheckoutForm({
         const d = (await res.json()) as EnrollQuote;
         if (cancelled || !res.ok) return;
         if (promoCode && !d.promo) {
-          setPromoError(`"${promoCode}" isn't a valid or active code.`);
-          setPromoCode("");
+          rejectPromo(promoCode);
           return;
         }
         setCQuote(d);
@@ -269,8 +290,7 @@ function CheckoutForm({
         const d = (await res.json()) as Quote;
         if (cancelled || !res.ok) return;
         if (promoCode && !d.promo) {
-          setPromoError(`"${promoCode}" isn't a valid or active code.`);
-          setPromoCode("");
+          rejectPromo(promoCode);
           return;
         }
         setQuote(d);
