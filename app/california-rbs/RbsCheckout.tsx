@@ -584,6 +584,8 @@ function CheckoutForm({
                   phone: billing.phone.trim()
                 }
               : null,
+            // Purchase History label only: "Marketing · California RBS ad page".
+            purchasePage: "ca_rbs",
             details: { email: addr, password, first_name: firstName.trim(), last_name: lastName.trim() }
           })
         });

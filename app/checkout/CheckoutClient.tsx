@@ -289,6 +289,8 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
           cadence: buyer.cadence,
           companyName: form.company_name.trim(),
           billing: isCompany && billingDifferent ? billing : null,
+          // Purchase History label only: "Marketing · Checkout cart".
+          purchasePage: "cart",
           details: {
             email: form.email.trim(),
             password: form.password,

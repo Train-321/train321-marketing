@@ -293,7 +293,8 @@ function CheckoutInner({
           const res = await fetch("/api/enroll/signin-checkout", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ...creds, ...extra })
+            // purchase_page: Purchase History label only ("Marketing · Course page").
+            body: JSON.stringify({ ...creds, ...extra, purchase_page: "course_page" })
           });
           return { ok: res.ok, data: (await res.json().catch(() => null)) as Record<string, unknown> | null };
         };
@@ -373,6 +374,8 @@ function CheckoutInner({
           cadence,
           companyName: form.company_name.trim(),
           billing: isCompany && billingDifferent ? billing : null,
+          // Purchase History label only: "Marketing · Course page".
+          purchasePage: "course_page",
           details: {
             email: form.email.trim(),
             password: form.password,

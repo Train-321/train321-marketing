@@ -54,6 +54,17 @@ export type BuyerAudience = "individual" | "company";
 export type InvoiceCadence = "monthly" | "yearly";
 
 /**
+ * The marketing page a purchase started on. The LMS shows it in Purchase
+ * History as "Marketing" with this page as the sub-title. Label only — it has
+ * no effect on price, the charge or enrollment. The LMS ignores unknown keys.
+ */
+export const PURCHASE_PAGES = ["cart", "enrollment", "course_page", "ca_rbs"] as const;
+export type PurchasePage = (typeof PURCHASE_PAGES)[number];
+export function purchasePageOf(raw: unknown): PurchasePage | undefined {
+  return (PURCHASE_PAGES as readonly string[]).includes(String(raw)) ? (raw as PurchasePage) : undefined;
+}
+
+/**
  * One cadence's view of a company subscription quote. `dueToday` covers the
  * first invoice (recurring share net of promo + one-time seat charges);
  * `ongoing` is what every renewal bills — always at the FULL rate, because a
@@ -587,6 +598,8 @@ export async function checkout(input: {
    * never make a production checkout cheaper by itself.
    */
   devMode?: boolean;
+  /** Purchase History label only (see PURCHASE_PAGES). */
+  purchasePage?: PurchasePage;
 }): Promise<CheckoutResult> {
   const { courseIds, specialCourses } = splitLines(input.lines);
   const audience: BuyerAudience = input.audience === "company" ? "company" : "individual";
@@ -643,7 +656,8 @@ export async function checkout(input: {
     promo_code: input.promoCode || "",
     details,
     pay,
-    ...devModeFields(input.devMode)
+    ...devModeFields(input.devMode),
+    ...(input.purchasePage ? { purchase_page: input.purchasePage } : {})
   });
 
   // The staging LMS returns absolute URLs, but the production LMS still has

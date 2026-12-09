@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { login, AuthError, TOKEN_COOKIE, USER_COOKIE } from "@/lib/auth";
-import { devModeFields } from "@/lib/enroll";
+import { devModeFields, purchasePageOf } from "@/lib/enroll";
 import { lmsBase } from "@/lib/lmsBase";
 import { withStageApi } from "@/app/enrollment/stageApi";
 
@@ -44,6 +44,8 @@ type Body = {
   test_mode?: boolean;
   /** A staging test link: run against the staging LMS instead of production. */
   stage?: boolean;
+  /** Page the purchase started on (Purchase History label only). */
+  purchase_page?: string;
 };
 
 export async function POST(req: Request) {
@@ -185,7 +187,9 @@ async function handle(body: Body) {
     ...(userId > 0 ? { user_id: userId } : {}),
     // ?test=true → LMS developer mode (test Stripe keys). The token is added
     // here, server-side, and the LMS only honours it when it matches.
-    ...devModeFields(body.test_mode === true)
+    ...devModeFields(body.test_mode === true),
+    // Purchase History label only ("Marketing" + this page as the sub-title).
+    ...(purchasePageOf(body.purchase_page) ? { purchase_page: purchasePageOf(body.purchase_page) } : {})
   };
   if (body.payment_method_id) purchasePayload.payment_method_id = String(body.payment_method_id);
   if (body.payment_intent_id) purchasePayload.payment_intent_id = String(body.payment_intent_id);

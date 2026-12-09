@@ -6,7 +6,8 @@ import {
   type BuyerAudience,
   type CheckoutDetails,
   type EnrollCartLine,
-  type InvoiceCadence
+  type InvoiceCadence,
+  purchasePageOf
 } from "@/lib/enroll";
 import { withStageApi } from "@/app/enrollment/stageApi";
 
@@ -32,6 +33,8 @@ export async function POST(request: Request) {
       test_mode?: boolean;
       /** A staging test link: run against the staging LMS instead of production. */
       stage?: boolean;
+      /** Page the purchase started on (Purchase History label only). */
+      purchasePage?: string;
     };
 
     const lines = Array.isArray(body.lines) ? body.lines : [];
@@ -69,7 +72,8 @@ export async function POST(request: Request) {
         companyName: body.companyName,
         billing: body.billing ?? null,
         // The dev token is added here, server-side; it never reaches the browser.
-        devMode: body.test_mode === true
+        devMode: body.test_mode === true,
+        purchasePage: purchasePageOf(body.purchasePage)
       })
     );
 

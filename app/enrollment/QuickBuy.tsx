@@ -433,7 +433,8 @@ function QuickBuyInner({ courses, suggestions = [], prefillEmail = "", prefillNa
         const res = await fetch("/api/enroll/signin-checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...creds, ...extra })
+          // purchase_page: Purchase History label only ("Marketing · Enrollment link").
+          body: JSON.stringify({ ...creds, ...extra, purchase_page: "enrollment" })
         });
         return { ok: res.ok, data: (await res.json().catch(() => null)) as Record<string, unknown> | null };
       };
@@ -482,6 +483,8 @@ function QuickBuyInner({ courses, suggestions = [], prefillEmail = "", prefillNa
         // The server route turns test_mode into the LMS developer-mode flag +
         // token, and stage into "talk to the staging LMS".
         ...stageFlag,
+        // Purchase History label only: "Marketing · Enrollment link".
+        purchasePage: "enrollment",
         details: {
           email: email.trim(),
           password,
