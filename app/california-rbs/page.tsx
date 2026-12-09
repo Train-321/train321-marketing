@@ -71,6 +71,12 @@ const FAQ = [
   }
 ];
 
+// Google Ads discount: the checkout tries this LMS promo code on arrival.
+// The LMS decides — active and in date → applied; switched off, expired or
+// deleted in LMS → Promo Codes → normal price, no message. A ?promo= in the
+// link still takes its place.
+const RBS_AUTO_PROMO = "RBS20";
+
 export default async function CaliforniaRbsLanding({
   searchParams
 }: {
@@ -327,7 +333,7 @@ export default async function CaliforniaRbsLanding({
               prefillName={one(sp.name) || (demo ? "Guest Tester" : "")}
               demo={demo}
               prefillPromo={one(sp.promo)}
-              autoPromo={(process.env.RBS_AUTO_PROMO || "").trim()}
+              autoPromo={RBS_AUTO_PROMO}
               stateCode={linkState}
               isRbsDefault={isRbs}
               fall={fall}

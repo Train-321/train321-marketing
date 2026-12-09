@@ -110,8 +110,8 @@ type Props = {
   prefillName?: string;
   prefillPromo?: string;
   /**
-   * LMS promo code applied on arrival (RBS_AUTO_PROMO, e.g. the Google Ads
-   * 20% off). A ?promo= in the link wins. If the LMS says the code isn't
+   * LMS promo code applied on arrival (the page's RBS_AUTO_PROMO, the Google
+   * Ads 20% off). A ?promo= in the link wins. If the LMS says the code isn't
    * active (expired, switched off, deleted) it is dropped quietly and the
    * buyer sees the normal price — no error.
    */
