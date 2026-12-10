@@ -66,11 +66,7 @@ type FieldErrors = Partial<
     | "billing_last_name"
     | "billing_email"
     | "phone"
-    | "billing_phone"
-    | "bill_address"
-    | "bill_city"
-    | "bill_state"
-    | "bill_zip",
+    | "billing_phone",
     string
   >
 >;
@@ -141,9 +137,6 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
     email: "",
     phone: ""
   });
-  // Billing address — asked only of a returning buyer paying by card: the
-  // LMS purchase that adds an order to an existing account requires one.
-  const [addr, setAddr] = useState({ address: "", city: "", state: "", zip: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [emailTaken, setEmailTaken] = useState(false);
   const [cardComplete, setCardComplete] = useState(false);
@@ -199,13 +192,6 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
     (key: keyof typeof billing) => (e: React.ChangeEvent<HTMLInputElement>) => {
       setBilling((b) => ({ ...b, [key]: e.target.value }));
       setErrors((prev) => ({ ...prev, [`billing_${key}`]: undefined }));
-    };
-
-  const setAddrField =
-    (key: keyof typeof addr) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-      setAddr((a) => ({ ...a, [key]: e.target.value }));
-      setErrors((prev) => ({ ...prev, [`bill_${key}`]: undefined }));
     };
 
   // Phone fields run through the mask instead of the plain setters.
@@ -284,12 +270,6 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
       if (!phoneIsValid(billing.phone)) {
         next.billing_phone = "Enter a 10-digit phone number like (555) 123-4567.";
       }
-    }
-    if (payingAsExisting && !isFree) {
-      if (!addr.address.trim()) next.bill_address = "Enter your street address.";
-      if (!addr.city.trim()) next.bill_city = "Enter your city.";
-      if (!addr.state) next.bill_state = "Choose your state.";
-      if (!/^\d{5}(-\d{4})?$/.test(addr.zip.trim())) next.bill_zip = "Enter a 5-digit ZIP code.";
     }
     if (!isFree && !cardComplete) next.card = "Enter your card details.";
     setErrors(next);
@@ -413,7 +393,8 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
   /**
    * A returning buyer: sign in with the password they typed and add the order
    * to the account they already have. This is the same authenticated purchase
-   * the /enrollment page uses (/api/enroll/signin-checkout): the LMS prices
+   * the /enrollment page uses (/api/enroll/signin-checkout), with no billing
+   * address — the LMS doesn't require one from this site. The LMS prices
    * the cart again, refuses a course the account already holds before any
    * charge, and takes the payment as a PaymentIntent, so a card that needs
    * its bank's approval gets that step here.
@@ -429,18 +410,8 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
         const { paymentMethod, error } = await stripe!.createPaymentMethod({
           type: "card",
           card,
-          // The card field's own ZIP box is hidden for a returning buyer
-          // (the address below has it), so the bank's ZIP check gets it here.
-          billing_details: {
-            email,
-            address: {
-              line1: addr.address.trim(),
-              city: addr.city.trim(),
-              state: addr.state,
-              postal_code: addr.zip.trim(),
-              country: "US"
-            }
-          }
+          // The ZIP typed in the card field rides along automatically.
+          billing_details: { email }
         });
         if (error || !paymentMethod) {
           setErrors((prev) => ({ ...prev, card: error?.message || "We couldn't verify that card." }));
@@ -458,10 +429,6 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
             password: form.password,
             courses: lines.map((l) => ({ id: l.id, name: l.name })),
             promo_code: promoCode,
-            billing_address: addr.address.trim(),
-            billing_city: addr.city.trim(),
-            billing_state: addr.state,
-            billing_zip: addr.zip.trim(),
             // Purchase History label only: "Marketing · Checkout cart".
             purchase_page: "cart",
             ...extra
@@ -1005,7 +972,7 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
                     <div className="t321-mkt-checkout__card-el">
                       <CardElement
                         options={{
-                          hidePostalCode: payingAsExisting,
+                          hidePostalCode: false,
                           style: {
                             base: {
                               fontSize: "15px",
@@ -1026,56 +993,6 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
                       />
                     </div>
                   </Field>
-
-                  {payingAsExisting && (
-                    <fieldset className="t321-mkt-checkout__addr">
-                      <legend>Billing address</legend>
-                      <Field label="Street address" error={errors.bill_address} required>
-                        <input
-                          type="text"
-                          autoComplete="billing address-line1"
-                          value={addr.address}
-                          onChange={setAddrField("address")}
-                        />
-                      </Field>
-                      <div className="t321-mkt-checkout__row">
-                        <Field label="City" error={errors.bill_city} required>
-                          <input
-                            type="text"
-                            autoComplete="billing address-level2"
-                            value={addr.city}
-                            onChange={setAddrField("city")}
-                          />
-                        </Field>
-                        <Field label="State" error={errors.bill_state} required>
-                          <select
-                            autoComplete="billing address-level1"
-                            value={addr.state}
-                            onChange={setAddrField("state")}
-                          >
-                            <option value="">Select a state…</option>
-                            {US_STATES.map((s) => (
-                              <option key={s.code} value={s.name}>
-                                {s.name}
-                              </option>
-                            ))}
-                          </select>
-                        </Field>
-                      </div>
-                      <div className="t321-mkt-checkout__row">
-                        <Field label="ZIP code" error={errors.bill_zip} required>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="billing postal-code"
-                            maxLength={10}
-                            value={addr.zip}
-                            onChange={setAddrField("zip")}
-                          />
-                        </Field>
-                      </div>
-                    </fieldset>
-                  )}
 
                   <p className="t321-mkt-checkout__secure">
                     <i className="fas fa-lock" aria-hidden="true" />
