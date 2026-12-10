@@ -8,7 +8,7 @@ import {
   type Testimonial,
   type TrustLogo
 } from "@/lib/sanity";
-import { getRbsCourses, parseCourseIds, rbsPublishableKey } from "@/lib/adsRbs";
+import { adsPost, getRbsCourses, parseCourseIds, rbsPublishableKey } from "@/lib/adsRbs";
 import type { CartCourse } from "@/lib/enroll";
 import { stateFromParam, suggestAddOns } from "@/app/enrollment/addOns";
 import HeroCertificate, { HeroNameBar } from "./HeroCertificate";
@@ -77,6 +77,25 @@ const FAQ = [
 // link still takes its place.
 const RBS_AUTO_PROMO = "RBS20";
 
+/**
+ * What these courses cost with the code the checkout applies on arrival —
+ * the LMS's own quote, so the hero and the phone bar show the price the
+ * checkout will charge. Null when the code gives no discount or the LMS
+ * doesn't answer quickly: the page then shows the list price, as before.
+ */
+async function arrivalPrice(courseIds: number[], promo: string): Promise<number | null> {
+  if (!promo || !courseIds.length) return null;
+  try {
+    const slow = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500));
+    const res = await Promise.race([adsPost("quote", { promo_code: promo, course_ids: courseIds }), slow]);
+    if (!res || res.status >= 400 || !res.data?.success || !res.data.promo_applied) return null;
+    const due = Number(res.data.due_today_monthly);
+    return Number.isFinite(due) && due > 0 ? due : null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function CaliforniaRbsLanding({
   searchParams
 }: {
@@ -107,12 +126,20 @@ export default async function CaliforniaRbsLanding({
   ]);
   // "Often added": Studio's own picks for this page, else the same as /enrollment.
   const popularIds = cms?.popularCourseIds.length ? cms.popularCourseIds : (enrollmentPage?.popularCourseIds ?? []);
-  const { picks: suggestions } = courses.length
-    ? await suggestAddOns(courses, popularIds, linkState).catch(() => ({
-        picks: [] as CartCourse[],
-        byState: false
-      }))
-    : { picks: [] as CartCourse[] };
+  // The code the checkout will try first: ?promo= in the link, else the automatic one.
+  const arrivalPromo = one(sp.promo).trim() || RBS_AUTO_PROMO;
+  const [{ picks: suggestions }, promoTotal] = await Promise.all([
+    courses.length
+      ? suggestAddOns(courses, popularIds, linkState).catch(() => ({
+          picks: [] as CartCourse[],
+          byState: false
+        }))
+      : { picks: [] as CartCourse[] },
+    arrivalPrice(
+      courses.map((c) => c.id),
+      arrivalPromo
+    )
+  ]);
   const supportEmail = settings?.supportEmail || "info@train321.com";
   const logos: TrustLogo[] =(settings?.trustLogos || []).filter((l) => l.imageUrl).slice(0, 6);
   // A short testimonial keeps this section compact: a featured short one,
@@ -125,6 +152,10 @@ export default async function CaliforniaRbsLanding({
     [...testimonials].sort((a, b) => (a.quote || "").length - (b.quote || "").length)[0];
   const total = courses.reduce((s, c) => s + c.price, 0);
   const priceLabel = courses.length ? money(total) : null;
+  // Today's price: the discounted total when the arrival code takes money off.
+  const nowTotal = promoTotal !== null && promoTotal < total ? promoTotal : total;
+  const nowLabel = courses.length ? money(nowTotal) : null;
+  const saving = total - nowTotal;
   const faq = cms?.faqItems.length ? cms.faqItems : FAQ;
 
   // The normal ad link (no ?ids=) sells California RBS; its copy uses the
@@ -218,6 +249,22 @@ export default async function CaliforniaRbsLanding({
               {cms?.heroDescription ||
                 "Complete your required Responsible Beverage Service training online with Train 321, an approved California RBS training provider."}
             </p>
+            {/* The price, on the first screen, next to the way to buy. */}
+            {nowLabel && (
+              <p className="rbs-hero__price">
+                <strong>{nowLabel}</strong>
+                {saving > 0 && (
+                  <>
+                    <s>
+                      <span className="rbs-sr-only">Regular price </span>
+                      {priceLabel}
+                    </s>
+                    <span className="rbs-hero__save">Save {money(saving)} online</span>
+                  </>
+                )}
+                <span className="rbs-hero__price-note">One-time payment</span>
+              </p>
+            )}
             {/* The main call to action: type your name → it appears on the
                 certificate on the right → "Get my certificate" opens checkout
                 with the name filled in. */}
@@ -356,7 +403,7 @@ export default async function CaliforniaRbsLanding({
       </section>
 
       {/* Phones: a slim enroll bar once the hero button has scrolled away. */}
-      <StickyEnroll label={`Enroll now${priceLabel ? ` — ${priceLabel}` : ""}`} />
+      <StickyEnroll label={`Enroll now${nowLabel ? ` — ${nowLabel}` : ""}`} />
       <RevealOnScroll />
       {fall && <FallPageLeaves />}
 
