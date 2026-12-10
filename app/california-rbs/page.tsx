@@ -71,11 +71,21 @@ const FAQ = [
   }
 ];
 
-// Google Ads discount: the checkout tries this LMS promo code on arrival.
+// Google Ads price: the checkout tries this LMS promo code on arrival.
 // The LMS decides — active and in date → applied; switched off, expired or
 // deleted in LMS → Promo Codes → normal price, no message. A ?promo= in the
 // link still takes its place.
-const RBS_AUTO_PROMO = "RBS20";
+//
+// RBS1399 is a fixed $1.01 off, which makes the $15.00 course $13.99 — the
+// price the ads state. It is an amount, not a percentage, so if the course's
+// list price changes in the LMS this code has to change with it. (RBS20, the
+// earlier 20% code, still exists in the LMS and still works as ?promo=RBS20.)
+const RBS_AUTO_PROMO = "RBS1399";
+
+// Below this, "Save $1 online" reads as petty next to the price, so the hero
+// calls it the online price instead and lets the struck-through list price
+// carry the comparison.
+const SAVE_BADGE_MIN = 2;
 
 /**
  * What these courses cost with the code the checkout applies on arrival —
@@ -141,6 +151,8 @@ export default async function CaliforniaRbsLanding({
     )
   ]);
   const supportEmail = settings?.supportEmail || "info@train321.com";
+  const phone = settings?.phone || "561-325-7300";
+  const phoneHref = `tel:+1${phone.replace(/\D/g, "")}`;
   const logos: TrustLogo[] =(settings?.trustLogos || []).filter((l) => l.imageUrl).slice(0, 6);
   // A short testimonial keeps this section compact: a featured short one,
   // else any short one, else the shortest there is.
@@ -223,11 +235,27 @@ export default async function CaliforniaRbsLanding({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/img/logos/train321_logo.png" alt="Train 321" />
           </Link>
-          {/* Same support contact as /enrollment's header (Studio's support email). */}
-          <a href={`mailto:${supportEmail}`} className="rbs-top__phone">
-            <span className="rbs-top__phone-label">Questions?</span>
-            <i className="fas fa-envelope" aria-hidden="true" /> {supportEmail}
-          </a>
+          {/* The main site's menu, cut to four links: enough to show this is
+              the real Train 321 site and let a doubtful visitor look around,
+              without turning the page into the full site header. Hidden on
+              phones, where the phone number is the trust signal that fits. */}
+          <nav className="rbs-top__nav" aria-label="Train 321">
+            <Link href="/courses">Courses</Link>
+            <Link href="/about">About</Link>
+            <Link href="/faq">FAQ</Link>
+            <Link href="/contact">Contact</Link>
+          </nav>
+          {/* The same phone number and support email as the main site header
+              (both from Studio's site settings). */}
+          <div className="rbs-top__contact">
+            <a href={phoneHref} className="rbs-top__phone" aria-label={`Call ${phone}`}>
+              <span className="rbs-top__phone-label">Questions? Call</span>
+              <i className="fas fa-phone" aria-hidden="true" /> {phone}
+            </a>
+            <a href={`mailto:${supportEmail}`} className="rbs-top__email">
+              <i className="fas fa-envelope" aria-hidden="true" /> {supportEmail}
+            </a>
+          </div>
         </div>
       </header>
 
@@ -259,7 +287,9 @@ export default async function CaliforniaRbsLanding({
                       <span className="rbs-sr-only">Regular price </span>
                       {priceLabel}
                     </s>
-                    <span className="rbs-hero__save">Save {money(saving)} online</span>
+                    <span className="rbs-hero__save">
+                      {saving >= SAVE_BADGE_MIN ? `Save ${money(saving)} online` : "Online price"}
+                    </span>
                   </>
                 )}
                 <span className="rbs-hero__price-note">One-time payment</span>
