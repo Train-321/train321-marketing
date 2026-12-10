@@ -83,8 +83,7 @@ const FAQ = [
 const RBS_AUTO_PROMO = "RBS1399";
 
 // Below this, "Save $1 online" reads as petty next to the price, so the hero
-// calls it the online price instead and lets the struck-through list price
-// carry the comparison.
+// shows no badge and lets the struck-through list price carry the comparison.
 const SAVE_BADGE_MIN = 2;
 
 /**
@@ -281,9 +280,9 @@ export default async function CaliforniaRbsLanding({
                       <span className="rbs-sr-only">Regular price </span>
                       {priceLabel}
                     </s>
-                    <span className="rbs-hero__save">
-                      {saving >= SAVE_BADGE_MIN ? `Save ${money(saving)} online` : "Online price"}
-                    </span>
+                    {saving >= SAVE_BADGE_MIN && (
+                      <span className="rbs-hero__save">{`Save ${money(saving)} online`}</span>
+                    )}
                   </>
                 )}
                 <span className="rbs-hero__price-note">One-time payment</span>
