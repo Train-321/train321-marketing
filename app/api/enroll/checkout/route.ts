@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomInt } from "node:crypto";
 import {
   checkout,
   EnrollApiError,
@@ -9,7 +10,20 @@ import {
   type InvoiceCadence,
   purchasePageOf
 } from "@/lib/enroll";
+import { login, TOKEN_COOKIE, USER_COOKIE } from "@/lib/auth";
 import { withStageApi } from "@/app/enrollment/stageApi";
+
+/**
+ * A first password for a buyer who wasn't asked to choose one. Eight
+ * characters, the length every Train 321 checkout uses, from letters and
+ * digits that can't be mistaken for each other when read out of an email.
+ */
+const PASSWORD_ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function makePassword(): string {
+  let out = "";
+  for (let i = 0; i < 8; i++) out += PASSWORD_ALPHABET[randomInt(PASSWORD_ALPHABET.length)];
+  return out;
+}
 
 // Creates the account + takes the payment. The card was already tokenised in
 // the browser by Stripe.js, so the only payment data crossing this route is an
@@ -51,7 +65,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Please enter your company name." }, { status: 422 });
     }
 
-    const details = body.details;
+    // The main checkout no longer asks an individual to choose a password
+    // before paying. When none arrives, one is made here and the LMS welcome
+    // email (which has always carried the sign-in details) delivers it.
+    // Pages that still send a password, and every company checkout, are
+    // untouched: the LMS goes on requiring one from them.
+    const passwordEmailed =
+      body.audience !== "company" && !String(body.details.password || "");
+    const details: CheckoutDetails = passwordEmailed
+      ? { ...body.details, password: makePassword() }
+      : body.details;
     // Two independent flags from the /enrollment page's ?test=true:
     //   test_mode — charge with Stripe TEST keys (LMS developer mode);
     //   stage     — a staging test link: run the purchase on the staging LMS.
@@ -77,7 +100,35 @@ export async function POST(request: Request) {
       })
     );
 
-    return NextResponse.json(result);
+    const res = NextResponse.json({ ...result, passwordEmailed, signedIn: false });
+    if (!passwordEmailed || body.stage === true) return res;
+
+    // The buyer doesn't know that password yet, so start their session for
+    // them: the confirmation screen's button then opens the learner app
+    // already signed in (via /api/auth/handoff). Same cookies as
+    // /api/auth/login. Best-effort — the order is placed either way, and
+    // without a session the button goes to the sign-in page.
+    try {
+      const auth = await login(details.email, details.password);
+      const signedInRes = NextResponse.json({ ...result, passwordEmailed, signedIn: true });
+      const secure = process.env.NODE_ENV === "production";
+      const maxAge = 60 * 60 * 24 * 7;
+      signedInRes.cookies.set(TOKEN_COOKIE, auth.token, {
+        httpOnly: true,
+        secure,
+        sameSite: "lax",
+        path: "/",
+        maxAge
+      });
+      signedInRes.cookies.set(
+        USER_COOKIE,
+        JSON.stringify({ name: auth.fullName, role: auth.role, id: auth.userId }),
+        { httpOnly: false, secure, sameSite: "lax", path: "/", maxAge }
+      );
+      return signedInRes;
+    } catch {
+      return res;
+    }
   } catch (err) {
     const status = err instanceof EnrollApiError ? err.status : 500;
     const message =
