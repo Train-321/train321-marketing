@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { CartCourse } from "@/lib/enroll";
+import { adPromoFor } from "@/lib/adPromo";
 import { useCart } from "./cart/CartContext";
 
 type Props = {
@@ -39,7 +40,7 @@ export default function EnrollButton({
   mode = "buy"
 }: Props) {
   const [added, setAdded] = useState(false);
-  const { add, has, openDrawer, notifyAdded, buyer } = useCart();
+  const { add, has, openDrawer, notifyAdded, buyer, applyPromo } = useCart();
   const router = useRouter();
 
   // ── 2. Not purchasable inline → link (external or on-page anchor) ──────
@@ -62,6 +63,10 @@ export default function EnrollButton({
     (!course.isSeatBased || buyer.audience !== "company");
 
   const buy = () => {
+    // Arrived from an ad that promised a price for this course → put its code
+    // on the cart so the checkout charges what the ad said (lib/adPromo.ts).
+    const adPromo = adPromoFor(course.id);
+    if (adPromo) applyPromo(adPromo);
     add(course);
     if (mode === "buy") {
       router.push("/checkout");
