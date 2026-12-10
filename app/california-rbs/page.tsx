@@ -151,8 +151,6 @@ export default async function CaliforniaRbsLanding({
     )
   ]);
   const supportEmail = settings?.supportEmail || "info@train321.com";
-  const phone = settings?.phone || "561-325-7300";
-  const phoneHref = `tel:+1${phone.replace(/\D/g, "")}`;
   const logos: TrustLogo[] =(settings?.trustLogos || []).filter((l) => l.imageUrl).slice(0, 6);
   // A short testimonial keeps this section compact: a featured short one,
   // else any short one, else the shortest there is.
@@ -238,24 +236,20 @@ export default async function CaliforniaRbsLanding({
           {/* The main site's menu, cut to four links: enough to show this is
               the real Train 321 site and let a doubtful visitor look around,
               without turning the page into the full site header. Hidden on
-              phones, where the phone number is the trust signal that fits. */}
+              phones, where there is only room for the logo and the email. */}
           <nav className="rbs-top__nav" aria-label="Train 321">
             <Link href="/courses">Courses</Link>
             <Link href="/about">About</Link>
             <Link href="/faq">FAQ</Link>
             <Link href="/contact">Contact</Link>
           </nav>
-          {/* The same phone number and support email as the main site header
-              (both from Studio's site settings). */}
-          <div className="rbs-top__contact">
-            <a href={phoneHref} className="rbs-top__phone" aria-label={`Call ${phone}`}>
-              <span className="rbs-top__phone-label">Questions? Call</span>
-              <i className="fas fa-phone" aria-hidden="true" /> {phone}
-            </a>
-            <a href={`mailto:${supportEmail}`} className="rbs-top__email">
-              <i className="fas fa-envelope" aria-hidden="true" /> {supportEmail}
-            </a>
-          </div>
+          {/* Questions go to email only — no phone number on this page, by
+              choice. Same support email as /enrollment's header (Studio's
+              support email). */}
+          <a href={`mailto:${supportEmail}`} className="rbs-top__phone">
+            <span className="rbs-top__phone-label">Questions?</span>
+            <i className="fas fa-envelope" aria-hidden="true" /> {supportEmail}
+          </a>
         </div>
       </header>
 
