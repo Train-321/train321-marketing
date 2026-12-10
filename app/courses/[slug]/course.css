@@ -61,16 +61,6 @@
   font-size: 1.05rem;
   color: var(--t321-mkt-ink-muted);
 }
-.t321-mkt-course__price em {
-  font-style: normal;
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  background: var(--t321-mkt-positive-wash);
-  color: var(--t321-mkt-positive);
-  align-self: center;
-}
 .t321-mkt-course__price-note {
   font-size: 0.88rem;
   color: var(--t321-mkt-ink-muted);
@@ -81,9 +71,23 @@
 
 .t321-mkt-course__cta {
   display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
   margin-top: 0.5rem;
+}
+/* The way out to the catalog: a text link under Enroll, not a second button. */
+.t321-mkt-course__browse {
+  display: inline-block;
+  padding: 0.4rem 0;
+  font-size: 0.9rem;
+  color: var(--t321-mkt-ink-muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.t321-mkt-course__browse:hover {
+  color: var(--t321-mkt-ink);
 }
 
 /* The state picker standing in for the CTA buttons on grouped courses. The

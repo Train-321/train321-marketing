@@ -273,7 +273,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
             <p className="t321-mkt-lede">{course.tagline}</p>
             {/* Grouped course → picking a state IS the primary action, so the
                 picker sits here in the hero body rather than off in the price
-                card. Ungrouped courses keep the enroll / browse pair, since
+                card. Ungrouped courses keep the enroll button and browse link, since
                 they have nothing to choose. Streams in behind a skeleton
                 shaped like the picker, the common case. */}
             <Suspense
@@ -522,8 +522,7 @@ async function BuyCta(
 
 /** The hero body's primary action. A grouped course leads with the state
     picker — nothing can be bought until a state is chosen, so the dropdown
-    replaces the enroll / browse pair entirely. Everything else keeps the
-    original buttons. */
+    replaces the enroll button and browse link entirely. */
 async function HeroWidget(
   props: LmsProps & { enrollLabel: string; browseLabel: string; showPrice?: boolean }
 ) {
@@ -537,7 +536,8 @@ async function HeroWidget(
     );
   }
 
-  // Ungrouped course — nothing to choose, so the original buttons stand. The
+  // Ungrouped course — nothing to choose: one Enroll button, with a quiet
+  // link to the catalog under it so it doesn't compete with the purchase. The
   // states list is now every state rather than only the tagged ones, so the
   // length guard above is a safety net, not a case we expect to hit.
   const priced = props.showPrice && !picker && cartCourse && cartCourse.price > 0;
@@ -561,7 +561,7 @@ async function HeroWidget(
           course={picker ? null : cartCourse}
           mode="buy"
         />
-        <Link href="/catalog" className="t321-mkt-btn t321-mkt-btn--ghost t321-mkt-btn--lg">
+        <Link href="/catalog" className="t321-mkt-course__browse">
           {props.browseLabel}
         </Link>
       </div>

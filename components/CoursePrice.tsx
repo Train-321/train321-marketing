@@ -79,7 +79,6 @@ export default function CoursePrice({ courseId, listPrice, isSeatBased }: Props)
           <>
             <span className="t321-sr-only">Regular price</span>
             <s>{money(listPrice)}</s>
-            <em>Online price</em>
           </>
         )}
       </span>
