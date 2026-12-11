@@ -457,7 +457,28 @@ html:has(.v5.v5--hol-christmas) .t321-chat-fab:not(.is-open) { display: none; }
   color: rgba(255, 255, 255, 0.85); background: rgba(0, 0, 0, 0.18);
 }
 .hh-pbar__close:hover { color: #fff; background: rgba(0, 0, 0, 0.3); }
-@media (max-width: 575.98px) { .hh-pbar { padding: 0.45rem 2.6rem 0.45rem 0.6rem; } .hh-pbar__wrap { width: 30px; } .hh-pbar__bow { width: 28px; height: 17px; left: 1px; } .hh-pbar__ribbon { left: 10px; width: 9px; } }
+/* the in-layout copy of the lights is for phones only */
+.hh-pbar__decor-m { display: none; }
+@media (max-width: 575.98px) {
+  /* phones: ribbon and bow on the left, the offer over the code, and the
+     lights and presents filling the space on the right; all centred */
+  .hh-pbar { justify-content: center; padding: 0.4rem 2.4rem 0.4rem 0.6rem; }
+  .hh-pbar__inner {
+    display: grid; grid-template-columns: auto auto minmax(54px, 140px); justify-content: center;
+    align-items: center; column-gap: 0.6rem; row-gap: 0.3rem; width: 100%;
+  }
+  .hh-pbar__wrap { grid-row: 1 / span 2; width: 30px; margin: -0.4rem 0; }
+  .hh-pbar__bow { width: 28px; height: 17px; left: 1px; }
+  .hh-pbar__ribbon { left: 10px; width: 9px; }
+  .hh-pbar .hh-promo__deal { grid-column: 2; font-size: 0.88rem; white-space: nowrap; justify-self: start; }
+  .hh-pbar .hh-promo__ticket { grid-column: 2; justify-self: start; width: max-content; }
+  .hh-pbar__decor { display: none; }
+  .hh-pbar__decor-m { display: block; grid-column: 3; grid-row: 1 / span 2; width: 100%; height: auto; pointer-events: none; }
+}
+@media (max-width: 379.98px) {
+  .hh-pbar .hh-promo__ticket { padding-left: 0.5rem; }
+  .hh-pbar .hh-promo__code, .hh-pbar .hh-promo__btn { font-size: 0.74rem; }
+}
 .hh-promo__text { display: flex; flex-direction: column; line-height: 1.2; color: #fff; flex: 1 1 12rem; }
 .hh-promo__eyebrow { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #f6d77f; }
 .hh-promo__deal { font-size: 1.02rem; color: rgba(255, 255, 255, 0.92); }

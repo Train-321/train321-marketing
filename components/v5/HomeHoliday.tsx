@@ -141,7 +141,7 @@ export function SparkPop({ burst }: { burst: number }) {
 // The right side of the Christmas bar: warm lights swagged across, a holly
 // sprig, three little presents, a gold bell and a few sparkles.
 const BAR_SWAGS: Array<[number, number]> = [[0, 40], [40, 80], [80, 120], [120, 160], [160, 200], [200, 240], [240, 280]];
-function BarDecor() {
+function BarDecor({ className = "hh-pbar__decor" }: { className?: string }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const bulbs = BAR_SWAGS.flatMap(([a, b], i) => [
     { x: (a + b) / 2, y: 12.6, c: i % 2 ? "#fff6dc" : "#ffd36b" },
@@ -156,7 +156,7 @@ function BarDecor() {
     </g>
   );
   return (
-    <svg className="hh-pbar__decor" viewBox="0 0 280 48" aria-hidden="true">
+    <svg className={className} viewBox="0 0 280 48" aria-hidden="true">
       <defs>
         <radialGradient id={id + "g"}>
           <stop offset="0" stopColor="#fff1c4" />
@@ -226,7 +226,6 @@ function ChristmasPromoBar({ live, dismissKey }: { live: LmsPromo; dismissKey: s
             <circle cx="20" cy="13" r="3.6" fill="#c48d26" />
           </svg>
         </span>
-        <span className="hh-promo__eyebrow">Merry Christmas</span>
         <span className="hh-promo__deal">
           <strong>{live.offer}</strong>
           {live.rest}
@@ -254,6 +253,8 @@ function ChristmasPromoBar({ live, dismissKey }: { live: LmsPromo; dismissKey: s
           )}
           <SparkPop burst={burst} />
         </div>
+        {/* phones: the same lights and presents, in the bar's own layout */}
+        <BarDecor className="hh-pbar__decor-m" />
       </div>
       <BarDecor />
       <button

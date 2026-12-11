@@ -519,44 +519,6 @@ export function CandyCane({ className }: { className?: string }) {
 /* ── Christmas scene: a full tree with gifts at its base and a red sleigh
        piled with presents beside it (one compact group, no gaps) ─────────── */
 
-const XT_TONES = ["#0c4129", "#16603c", "#23804f", "#4fa874"];
-/** Needles for a cone-shaped tree: tiers of drooping branches either side. */
-function treeNeedles(cx: number, top: number, base: number, maxW: number) {
-  const groups: string[] = XT_TONES.map(() => "");
-  const r1 = (n: number) => n.toFixed(1);
-  let tier = 0;
-  for (let y = top + 8; y <= base - 4; y += 7, tier++) {
-    const w = 5 + ((y - top) / (base - top)) * maxW;
-    for (const side of [-1, 1]) {
-      const ex = cx + side * w, ey = y + 6 + w * 0.22;
-      const len = Math.hypot(ex - cx, ey - y);
-      const dx = (ex - cx) / len, dy = (ey - y) / len, nx = -dy, ny = dx;
-      let i = 0;
-      for (let s = 2; s < len; s += 2.4, i++) {
-        const px = cx + dx * s, py = y + dy * s;
-        const L = 6 + 3.5 * (1 - s / len) + ((i + tier) % 3) * 0.7;
-        for (const sd of [1, -1]) {
-          const ang = ((48 + ((i * 11 + tier * 5) % 14)) * Math.PI) / 180;
-          const vx = dx * Math.cos(ang) + sd * nx * Math.sin(ang), vy = dy * Math.cos(ang) + sd * ny * Math.sin(ang);
-          const g = s > len * 0.8 ? 3 : (i + tier + (sd > 0 ? 0 : 1)) % 3;
-          groups[g] += "M" + r1(px) + " " + r1(py) + "l" + r1(vx * L) + " " + r1(vy * L);
-        }
-      }
-    }
-  }
-  return groups;
-}
-// Tree: centre x 262, top 14, base 196, half-width up to 72.
-const TREE = treeNeedles(262, 14, 196, 66);
-const TREE_ORN: Array<[number, number, number, "gold" | "red"]> = [
-  [256, 52, 4.2, "red"], [270, 74, 4.6, "gold"], [248, 92, 4.8, "gold"], [280, 104, 5, "red"], [236, 122, 5.2, "red"],
-  [262, 128, 5.4, "gold"], [294, 136, 5.2, "gold"], [222, 154, 5.6, "gold"], [252, 160, 5.8, "red"], [286, 166, 5.6, "red"],
-  [312, 170, 5.4, "gold"], [212, 182, 5.6, "red"], [240, 188, 6, "gold"], [304, 190, 5.8, "gold"]
-];
-const TREE_LIGHTS: Array<[number, number]> = [
-  [264, 38], [252, 68], [276, 90], [242, 110], [266, 112], [288, 120], [230, 140], [272, 146], [300, 152],
-  [218, 170], [266, 176], [322, 182], [228, 196], [282, 196]
-];
 const sparkD = (x: number, y: number, r: number) =>
   "M" + x + " " + (y - r) + "Q" + x + " " + y + " " + (x + r) + " " + y + "Q" + x + " " + y + " " + x + " " + (y + r) + "Q" + x + " " + y + " " + (x - r) + " " + y + "Q" + x + " " + y + " " + x + " " + (y - r) + "Z";
 
@@ -709,21 +671,6 @@ export function ChristmasScene({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="-110 104 270 200" aria-hidden="true">
       <defs>
-        <radialGradient id={id + "gold"} cx="0.35" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#fff4c4" />
-          <stop offset="0.5" stopColor="#e9b84a" />
-          <stop offset="1" stopColor="#94640f" />
-        </radialGradient>
-        <radialGradient id={id + "red"} cx="0.35" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#ff8a8f" />
-          <stop offset="0.45" stopColor="#d42a3f" />
-          <stop offset="1" stopColor="#860a1c" />
-        </radialGradient>
-        <linearGradient id={id + "star"} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff6d2" />
-          <stop offset="0.5" stopColor="#f3cf6e" />
-          <stop offset="1" stopColor="#c48d26" />
-        </linearGradient>
         <linearGradient id={id + "sleigh"} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#ef3b52" />
           <stop offset="0.55" stopColor="#c8102e" />
@@ -754,32 +701,13 @@ export function ChristmasScene({ className }: { className?: string }) {
       <path d="M-110 304C-106 298 -92 294 -68 293C-40 291 -14 289 8 291L8 304Z" fill={u("snow")} />
       <path d="M0 304C2 292 20 286 52 286C92 283 128 284 148 290C156 294 160 298 160 304Z" fill={u("snow")} />
 
-      {/* the tree with its presents (drawn in the scene's own coordinates, moved into place) */}
-      <g transform="translate(-84.6 127) scale(0.72)">
-      <rect x="255" y="190" width="14" height="22" rx="2" fill="#5a3a1e" />
-      {TREE.map((d, i) => (
-        <path key={i} d={d} stroke={XT_TONES[i]} strokeWidth={i === 3 ? 1.4 : 1.7} strokeLinecap="round" fill="none" />
-      ))}
-      <g fill="none" stroke="#f3cf6e" strokeWidth="2" strokeLinecap="round" strokeDasharray="0.1 4.6" opacity="0.95">
-        <path d="M240 84Q264 100 286 88" />
-        <path d="M222 132Q262 156 304 136" />
-        <path d="M206 176Q262 204 322 180" />
-      </g>
-      {TREE_LIGHTS.map(([x, y], i) => (
-        <g key={i} className="hh-fir-light" style={{ animationDelay: -((i * 0.47) % 2.4) + "s" }}>
-          <circle cx={x} cy={y} r="5.5" fill={u("glow")} />
-          <circle cx={x} cy={y} r="1.4" fill="#fff6dc" />
-        </g>
-      ))}
-      {TREE_ORN.map(([x, y, r, c], i) => (
-        <g key={i}>
-          <circle cx={x} cy={y} r={r} fill={u(c)} />
-          <circle cx={x - r * 0.35} cy={y - r * 0.38} r={r * 0.24} fill="#fff" opacity="0.65" />
-        </g>
-      ))}
-      <circle className="hh-xtree-halo" cx="262" cy="10" r="20" fill={u("glow")} />
-      <path d="M262 -4l4 8.4 9.2 1.3-6.6 6.5 1.6 9.1-8.2-4.3-8.2 4.3 1.6-9.1-6.6-6.5 9.2-1.3z" fill={u("star")} stroke="#a8761c" strokeWidth="0.6" />
+      {/* the tree: a real decorated pine (Pixabay, free under the Pixabay Content
+          License) in the drawn tree's place; its star still glows */}
+      <image href="/img/theme/christmas-tree.png" x="29" y="108" width="131" height="168" preserveAspectRatio="xMidYMax meet" />
+      <circle className="hh-xtree-halo" cx="94.5" cy="113.5" r="13" fill={u("glow")} opacity="0.8" />
 
+      {/* its presents (in the old tree coordinates, moved into place) */}
+      <g transform="translate(-84.6 127) scale(0.72)">
       {BASE_GIFTS.map((b, i) => <GiftBox key={i} b={b} gid={id} />)}
       </g>
 
