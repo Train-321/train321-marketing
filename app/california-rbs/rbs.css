@@ -69,6 +69,16 @@
   .t321-rbs .rbs-top__phone-label { display: none; }
   .t321-rbs .rbs-top__phone { font-size: 0.88rem; }
 }
+/* Site menu. It sits next to the logo and pushes the support email to the far
+   side; it drops away as the bar narrows, leaving logo + email on a phone. */
+.t321-rbs .rbs-top__nav { display: none; align-items: center; gap: 26px; margin-right: auto; margin-left: 20px; }
+.t321-rbs .rbs-top__nav a {
+  text-decoration: none; font-weight: 600; font-size: 0.95rem; color: var(--rbs-navy);
+  padding: 8px 0; border-bottom: 2px solid transparent;
+}
+.t321-rbs .rbs-top__nav a:hover,
+.t321-rbs .rbs-top__nav a:focus-visible { border-bottom-color: var(--rbs-gold); }
+@media (min-width: 768px) { .t321-rbs .rbs-top__nav { display: flex; } }
 
 /* ── Landing page for new visitors from the ad ────────────────────────────
    ① hero (what it is + one clear Enroll button) → ② trusted-by logos →
@@ -114,6 +124,15 @@
   .t321-rbs .rbs-hero__title { font-size: clamp(28px, 2.6vw, 35px); line-height: 1.1; text-wrap: balance; }
 }
 .t321-rbs .rbs-hero__lede { max-width: 560px; font-size: 1.1rem; line-height: 1.6; color: var(--rbs-muted); }
+/* Price beside the way to buy: today's price, the regular one struck through. */
+.t321-rbs .rbs-hero__price { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; color: var(--rbs-muted); }
+.t321-rbs .rbs-hero__price strong { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--rbs-navy); }
+.t321-rbs .rbs-hero__price s { font-size: 1.1rem; font-weight: 600; }
+.t321-rbs .rbs-hero__save {
+  align-self: center; padding: 4px 10px; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 700; color: #17694a; background: #e4f4ea;
+}
+.t321-rbs .rbs-hero__price-note { font-size: 0.88rem; }
 /* Proof points as one compact row. */
 .t321-rbs .rbs-hero__checks { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px 22px; }
 .t321-rbs .rbs-hero__checks li { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.95rem; color: var(--rbs-ink-2); }
@@ -368,6 +387,7 @@ body:has(.t321-rbs) #t321-chat-panel { display: none !important; }
 /* Enrolled (or already enrolled): nothing left to buy, so every "Enroll now"
    button on the page steps aside. RbsCheckout adds .is-enrolled. */
 .t321-rbs.is-enrolled .rbs-hero__cta,
+.t321-rbs.is-enrolled .rbs-hero__price,
 .t321-rbs.is-enrolled .rbs-namebar,
 .t321-rbs.is-enrolled .rbs-how__foot,
 .t321-rbs.is-enrolled .rbs-closer .rbs-btn,
@@ -796,6 +816,8 @@ body:has(.t321-rbs) #t321-chat-panel { display: none !important; }
   .t321-rbs .rbs-hero__visual { order: 1; justify-self: center; margin: -4px 0 2px; max-width: 300px; }
   /* Compact so headline + certificate + name bar fit on the first screen. */
   .t321-rbs .rbs-hero__stage { padding: 14px 6px; }
+  .t321-rbs .rbs-hero__price { order: 2; }
+  .t321-rbs .rbs-hero__price strong { font-size: 1.8rem; }
   .t321-rbs .rbs-namebar { order: 2; }
   .t321-rbs .rbs-hero__proof { order: 3; }
   .t321-rbs .rbs-hero__lede { order: 4; margin-top: 4px; }
@@ -827,11 +849,13 @@ body:has(.t321-rbs) #t321-chat-panel { display: none !important; }
   .t321-rbs .rbs-hero__eyebrow,
   .t321-rbs .rbs-hero__title,
   .t321-rbs .rbs-hero__lede,
+  .t321-rbs .rbs-hero__price,
   .t321-rbs .rbs-namebar,
   .t321-rbs .rbs-hero__trust,
   .t321-rbs .rbs-hero__proof { animation: rbs-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   .t321-rbs .rbs-hero__title { animation-delay: 0.08s; }
   .t321-rbs .rbs-hero__lede { animation-delay: 0.16s; }
+  .t321-rbs .rbs-hero__price { animation-delay: 0.2s; }
   .t321-rbs .rbs-namebar { animation-delay: 0.24s; }
   .t321-rbs .rbs-hero__trust { animation-delay: 0.32s; }
   .t321-rbs .rbs-hero__proof { animation-delay: 0.38s; }

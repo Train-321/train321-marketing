@@ -9,6 +9,7 @@ import { CATCH_ALL_SLUGS, courseRank } from "@/lib/courseOrder";
 import { getCourse, getCourses, getDetailPagesCopy, getSiteSettings } from "@/lib/sanity";
 import { resolveCourse } from "@/lib/staticCourses";
 import EnrollButton from "@/components/EnrollButton";
+import CoursePrice from "@/components/CoursePrice";
 import ForceAudience from "@/components/ForceAudience";
 import CourseCertificate from "@/components/CourseCertificate";
 import CourseHeroMedia from "@/components/CourseHeroMedia";
@@ -17,6 +18,23 @@ import TabcCertificate from "@/components/TabcCertificate";
 import { StatePickerProvider, StateSelect, StateResults } from "@/components/StateCoursePicker";
 import { getGroupPicker, resolveEnrollCourse } from "@/lib/enroll";
 import "./course.css";
+
+/**
+ * Course pages that show their price on the first screen, above the Enroll
+ * button. Started with California RBS, which Google Ads sends visitors to: an
+ * ad visitor has to see the price without scrolling. Add a slug here to do the
+ * same for another single-price course (state-picker courses have no single
+ * price to show).
+ */
+const HERO_PRICE_SLUGS = new Set(["rbs"]);
+
+/* Runs before first paint: when the visitor arrived on an ad price (the link
+   carries ?promo=CODE, or this tab already has one remembered), hold the price
+   back until CoursePrice has the LMS's figure — otherwise they would see the
+   normal price first. Done with an injected <style> rather than a class on
+   <html>, which React would report as a hydration mismatch. */
+const AD_PROMO_FLAG =
+  "try{if(/[?&]promo=/.test(location.search)||sessionStorage.getItem('t321.ad.promo.v1')){var s=document.createElement('style');s.textContent='.t321-mkt-course__price:not(.is-ready) .t321-mkt-course__price-amount{visibility:hidden}';document.head.appendChild(s)}}catch(e){}";
 
 export async function generateStaticParams() {
   const courses = await getCourses();
@@ -255,7 +273,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
             <p className="t321-mkt-lede">{course.tagline}</p>
             {/* Grouped course → picking a state IS the primary action, so the
                 picker sits here in the hero body rather than off in the price
-                card. Ungrouped courses keep the enroll / browse pair, since
+                card. Ungrouped courses keep the enroll button and browse link, since
                 they have nothing to choose. Streams in behind a skeleton
                 shaped like the picker, the common case. */}
             <Suspense
@@ -266,7 +284,12 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
                 </div>
               }
             >
-              <HeroWidget {...lms} enrollLabel={enrollLabel} browseLabel={browseLabel} />
+              <HeroWidget
+                {...lms}
+                enrollLabel={enrollLabel}
+                browseLabel={browseLabel}
+                showPrice={HERO_PRICE_SLUGS.has(slug)}
+              />
             </Suspense>
             {course.accreditations && course.accreditations.length > 0 && (
               <ul className="t321-mkt-course__accred">
@@ -499,10 +522,9 @@ async function BuyCta(
 
 /** The hero body's primary action. A grouped course leads with the state
     picker — nothing can be bought until a state is chosen, so the dropdown
-    replaces the enroll / browse pair entirely. Everything else keeps the
-    original buttons. */
+    replaces the enroll button and browse link entirely. */
 async function HeroWidget(
-  props: LmsProps & { enrollLabel: string; browseLabel: string }
+  props: LmsProps & { enrollLabel: string; browseLabel: string; showPrice?: boolean }
 ) {
   const { cartCourse, picker } = await lookup(props);
 
@@ -514,22 +536,36 @@ async function HeroWidget(
     );
   }
 
-  // Ungrouped course — nothing to choose, so the original buttons stand. The
+  // Ungrouped course — nothing to choose: one Enroll button, with a quiet
+  // link to the catalog under it so it doesn't compete with the purchase. The
   // states list is now every state rather than only the tagged ones, so the
   // length guard above is a safety net, not a case we expect to hit.
+  const priced = props.showPrice && !picker && cartCourse && cartCourse.price > 0;
   return (
-    <div className="t321-mkt-course__cta">
-      <EnrollButton
-        href={picker ? "#choose-your-state" : props.enrollHref}
-        label={props.enrollLabel}
-        className="t321-mkt-btn t321-mkt-btn--accent t321-mkt-btn--lg"
-        course={picker ? null : cartCourse}
-        mode="buy"
-      />
-      <Link href="/catalog" className="t321-mkt-btn t321-mkt-btn--ghost t321-mkt-btn--lg">
-        {props.browseLabel}
-      </Link>
-    </div>
+    <>
+      {priced && (
+        <>
+          <script dangerouslySetInnerHTML={{ __html: AD_PROMO_FLAG }} />
+          <CoursePrice
+            courseId={cartCourse.id}
+            listPrice={cartCourse.price}
+            isSeatBased={cartCourse.isSeatBased}
+          />
+        </>
+      )}
+      <div className="t321-mkt-course__cta">
+        <EnrollButton
+          href={picker ? "#choose-your-state" : props.enrollHref}
+          label={props.enrollLabel}
+          className="t321-mkt-btn t321-mkt-btn--accent t321-mkt-btn--lg"
+          course={picker ? null : cartCourse}
+          mode="buy"
+        />
+        <Link href="/catalog" className="t321-mkt-course__browse">
+          {props.browseLabel}
+        </Link>
+      </div>
+    </>
   );
 }
 

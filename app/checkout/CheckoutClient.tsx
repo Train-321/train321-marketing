@@ -8,6 +8,7 @@ import { useCart } from "@/components/cart/CartContext";
 import { COURSE_PLACEHOLDER_IMAGE } from "@/lib/newFeatures";
 import type { CheckoutResult } from "@/lib/enroll";
 import { trackBeginCheckout, trackPurchase, lineToItem } from "@/lib/analytics";
+import { parseStateTag, STATE_NAMES } from "@/lib/states";
 import { US_STATES } from "./states";
 import "./checkout.css";
 
@@ -31,6 +32,19 @@ function getStripe(publishableKey: string) {
 
 const money = (n: number) =>
   n.toLocaleString("en-US", { style: "currency", currency: "USD" });
+
+/** The learner app: where "forgot password" and the plain sign-in page live. */
+const APP_BASE = (process.env.NEXT_PUBLIC_APP_BASE || "https://lms.train321.com").replace(/\/+$/, "");
+
+/** The LMS result plus what the confirmation screen needs to word itself. */
+type Placed = CheckoutResult & {
+  /** This browser now holds a site session, so "start" can skip the sign-in page. */
+  signedIn?: boolean;
+  /** The server made the password; the welcome email is how the buyer gets it. */
+  passwordEmailed?: boolean;
+  /** Bought on an account that already existed. */
+  existingAccount?: boolean;
+};
 
 export default function CheckoutClient({ publishableKey }: { publishableKey: string }) {
   return (
@@ -128,7 +142,7 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
   const [cardComplete, setCardComplete] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [result, setResult] = useState<CheckoutResult | null>(null);
+  const [result, setResult] = useState<Placed | null>(null);
   const [promoDraft, setPromoDraft] = useState(promoCode);
   // Collapsed behind "Have a promo code?" — same disclosure as the drawer.
   // Stays open once a code is set so an applied promo is never hidden.
@@ -139,6 +153,19 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
   // Individual: one-time totals. Company: the chosen cadence's subscription
   // view — first invoice due today, renewals at the full ongoing rate.
   const isCompany = buyer.audience === "company";
+  // An individual whose email already has an account isn't turned away: they
+  // type that account's password and the order is added to it.
+  const payingAsExisting = !isCompany && emailTaken;
+  // The individual form doesn't ask for a state. When everything in the cart
+  // is for one state, that is the buyer's state; otherwise it stays blank.
+  const cartState = (() => {
+    const codes = new Set<string>();
+    for (const l of lines) {
+      const tag = parseStateTag(l.stateLabel);
+      if (tag.states !== "all" && tag.states.length === 1) codes.add(tag.states[0]);
+    }
+    return codes.size === 1 ? STATE_NAMES[[...codes][0]] || "" : "";
+  })();
   const cq = quote ? (buyer.cadence === "yearly" ? quote.yearly : quote.monthly) : null;
   const dueToday = (isCompany ? cq?.dueToday : quote?.dueToday) ?? 0;
   const shownSubtotal = (isCompany ? cq?.subtotal : quote?.subtotal) ?? 0;
@@ -216,14 +243,23 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
 
   function validate(): boolean {
     const next: FieldErrors = {};
-    if (!form.first_name.trim()) next.first_name = "Enter your first name.";
-    if (!form.last_name.trim()) next.last_name = "Enter your last name.";
+    // A returning buyer's name is already on their account.
+    if (!payingAsExisting) {
+      if (!form.first_name.trim()) next.first_name = "Enter your first name.";
+      if (!form.last_name.trim()) next.last_name = "Enter your last name.";
+    }
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) next.email = "Enter a valid email address.";
-    if (form.password.length !== 8) next.password = "Password must be exactly 8 characters.";
+    // Only a company admin chooses a password here. A new individual gets one
+    // by email; a returning one types the password they already have.
+    if (isCompany) {
+      if (form.password.length !== 8) next.password = "Password must be exactly 8 characters.";
+    } else if (payingAsExisting && !form.password) {
+      next.password = "Enter your password.";
+    }
     if (isCompany && !form.company_name.trim()) {
       next.company_name = "Enter your company name.";
     }
-    if (!phoneIsValid(form.phone)) {
+    if (isCompany && !phoneIsValid(form.phone)) {
       next.phone = "Enter a 10-digit phone number like (555) 123-4567.";
     }
     if (isCompany && billingDifferent) {
@@ -244,13 +280,17 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
     e.preventDefault();
     setSubmitError(null);
 
-    if (emailTaken) {
+    if (emailTaken && isCompany) {
       setSubmitError("An account with that email already exists. Please sign in instead.");
       return;
     }
     if (!validate()) return;
     if (!isFree && (!stripe || !elements)) {
       setSubmitError("Payment isn't ready yet. Please wait a moment and try again.");
+      return;
+    }
+    if (payingAsExisting) {
+      await payExisting();
       return;
     }
 
@@ -293,25 +333,37 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
           purchasePage: "cart",
           details: {
             email: form.email.trim(),
-            password: form.password,
+            // An individual doesn't choose a password here: the server makes
+            // one and the welcome email delivers it.
+            password: isCompany ? form.password : "",
             first_name: form.first_name.trim(),
             last_name: form.last_name.trim(),
-            phone: form.phone.trim(),
-            state: form.state
+            phone: isCompany ? form.phone.trim() : "",
+            state: isCompany ? form.state : cartState
           }
         })
       });
 
       const data = await res.json();
       if (!res.ok) {
-        setSubmitError(data?.message || "We couldn't complete your enrollment.");
+        // The quiet check on the email field can miss; the LMS has the final
+        // say. Offer the returning-buyer path rather than a dead end. The LMS
+        // refuses before it touches the card.
+        if (!isCompany && /already exists/i.test(String(data?.message || ""))) {
+          setEmailTaken(true);
+          setSubmitError(
+            "You already have a Train 321 account with this email. Enter your password above and we'll add this order to it. Your card has not been charged."
+          );
+        } else {
+          setSubmitError(data?.message || "We couldn't complete your enrollment.");
+        }
         setSubmitting(false);
         return;
       }
 
       // Order is placed — empty the cart so a refresh or a back-button press
       // can't re-submit the same purchase.
-      const order = data as CheckoutResult;
+      const order = data as Placed;
 
       // Report before clear() empties the cart — afterwards there are no
       // lines left to attribute the revenue against. The charge id doubles as
@@ -337,6 +389,129 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
 
   // ── Success ────────────────────────────────────────────────────────────
   if (result) return <SuccessPanel result={result} />;
+
+  /**
+   * A returning buyer: sign in with the password they typed and add the order
+   * to the account they already have. This is the same authenticated purchase
+   * the /enrollment page uses (/api/enroll/signin-checkout), with no billing
+   * address — the LMS doesn't require one from this site. The LMS prices
+   * the cart again, refuses a course the account already holds before any
+   * charge, and takes the payment as a PaymentIntent, so a card that needs
+   * its bank's approval gets that step here.
+   */
+  async function payExisting() {
+    setSubmitting(true);
+    try {
+      const email = form.email.trim();
+      let paymentMethodId: string | null = null;
+      if (!isFree) {
+        const card = elements!.getElement(CardElement);
+        if (!card) throw new Error("Card field is unavailable. Please reload the page.");
+        const { paymentMethod, error } = await stripe!.createPaymentMethod({
+          type: "card",
+          card,
+          // The ZIP typed in the card field rides along automatically.
+          billing_details: { email }
+        });
+        if (error || !paymentMethod) {
+          setErrors((prev) => ({ ...prev, card: error?.message || "We couldn't verify that card." }));
+          return;
+        }
+        paymentMethodId = paymentMethod.id;
+      }
+
+      const post = async (extra: Record<string, unknown>) => {
+        const res = await fetch("/api/enroll/signin-checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email,
+            password: form.password,
+            courses: lines.map((l) => ({ id: l.id, name: l.name })),
+            promo_code: promoCode,
+            // Purchase History label only: "Marketing · Checkout cart".
+            purchase_page: "cart",
+            ...extra
+          })
+        });
+        return {
+          ok: res.ok,
+          status: res.status,
+          data: (await res.json().catch(() => null)) as Record<string, unknown> | null
+        };
+      };
+
+      let { ok, status, data } = await post(
+        paymentMethodId ? { payment_method_id: paymentMethodId } : {}
+      );
+      if (data?.requires_action && typeof data.client_secret === "string" && stripe) {
+        const { error } = await stripe.confirmCardPayment(data.client_secret);
+        if (error) {
+          setErrors((prev) => ({
+            ...prev,
+            card: error.message || "Your bank didn't approve the payment."
+          }));
+          return;
+        }
+        ({ ok, status, data } = await post({ payment_intent_id: String(data.intent_id || "") }));
+      }
+
+      if (!ok || !data?.success) {
+        const message =
+          (typeof data?.message === "string" && data.message) ||
+          "We couldn't complete your enrollment. Your card has not been charged.";
+        // A wrong password is fixed in the password field, so say it there.
+        if (status === 401) setErrors((prev) => ({ ...prev, password: message }));
+        else setSubmitError(message);
+        return;
+      }
+
+      const amount = Number(data.amount ?? dueToday) || 0;
+      const chargeId = data.charge_id ? String(data.charge_id) : null;
+      // Before clear(), as in the new-account path: afterwards there are no
+      // lines left to attribute the sale to.
+      trackPurchase({
+        transactionId: chargeId || `account-order-${Date.now()}`,
+        value: amount,
+        items: lines.map(lineToItem),
+        coupon: promoCode || undefined
+      });
+
+      // Start a site session with the password they just proved, so the
+      // button on the next screen opens their training without asking for it
+      // again. Best-effort: without it the button goes to the sign-in page.
+      let signedIn = false;
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password: form.password })
+        });
+        signedIn = res.ok;
+      } catch {
+        /* the sign-in page is the fallback */
+      }
+
+      setResult({
+        employee: { id: 0, first_name: "", last_name: "", email },
+        chargeId,
+        receiptUrl: null,
+        invoiceUrl: null,
+        loginUrl: `${APP_BASE}/#/login`,
+        amount,
+        subscription: null,
+        signedIn,
+        existingAccount: true
+      });
+      clear();
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : "Something went wrong. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   // ── Still rehydrating ──────────────────────────────────────────────────
   // The cart lives in localStorage and is re-resolved against the LMS on load,
@@ -368,6 +543,108 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
     );
   }
 
+  // The same two controls sit in a different order for a team and for an
+  // individual, so they are built once here.
+  const nameRow = (
+    <div className="t321-mkt-checkout__row">
+      <Field label="First name" error={errors.first_name} required>
+        <input
+          type="text"
+          autoComplete="given-name"
+          value={form.first_name}
+          onChange={set("first_name")}
+        />
+      </Field>
+      <Field label="Last name" error={errors.last_name} required>
+        <input
+          type="text"
+          autoComplete="family-name"
+          value={form.last_name}
+          onChange={set("last_name")}
+        />
+      </Field>
+    </div>
+  );
+  const emailField = (
+    <Field
+      label="Email"
+      error={
+        errors.email ||
+        (emailTaken && isCompany ? "An account with that email already exists." : undefined)
+      }
+      hint={
+        isCompany
+          ? "This becomes the company admin sign-in."
+          : payingAsExisting
+            ? undefined
+            : "Your receipt and sign-in details go here."
+      }
+      required
+    >
+      <input
+        type="email"
+        autoComplete="email"
+        value={form.email}
+        onChange={(e) => {
+          set("email")(e);
+          // A different email is a different question: drop the "welcome
+          // back" state, and the password typed for the old address with it.
+          if (emailTaken && !isCompany) setForm((f) => ({ ...f, password: "" }));
+          setEmailTaken(false);
+        }}
+        onBlur={onEmailBlur}
+      />
+    </Field>
+  );
+
+  // The pay button with its reassurance and terms. Rendered twice: in the
+  // summary column on wide screens, and straight under the card field on
+  // narrow ones, where the summary sits above the form. CSS shows one.
+  const payBlock = (
+    <>
+      <button
+        type="submit"
+        className="t321-mkt-btn t321-mkt-btn--primary t321-mkt-btn--block t321-mkt-btn--lg"
+        disabled={submitting || loading || !quote}
+      >
+        {submitting ? (
+          <>
+            <i className="fas fa-spinner fa-spin" aria-hidden="true" /> Processing…
+          </>
+        ) : isFree ? (
+          <>Complete enrollment</>
+        ) : isCompany && needsSubscription ? (
+          <>Pay {money(dueToday)} today</>
+        ) : (
+          <>Pay {money(dueToday)}</>
+        )}
+      </button>
+
+      {/* Reassurance under the pay button — the moment of highest
+          hesitation. Quiet, factual, no marketing voice. */}
+      <ul className="t321-mkt-checkout__assure">
+        <li>
+          <i className="fas fa-shield-halved" aria-hidden="true" />
+          Secure 256-bit SSL encrypted payment
+        </li>
+        <li>
+          <i className="fas fa-bolt" aria-hidden="true" />
+          Instant access after purchase
+        </li>
+        <li>
+          <i className="fas fa-headset" aria-hidden="true" />
+          Support at support@train321.com
+        </li>
+      </ul>
+
+      <p className="t321-mkt-checkout__terms">
+        By enrolling you agree to our{" "}
+        <Link href="/legal/terms-conditions">Terms &amp; Conditions</Link> and{" "}
+        <Link href="/legal/privacy-policy">Privacy Policy</Link>.
+      </p>
+    </>
+  );
+
   return (
     <div className="t321-mkt-checkout">
       <div className="t321-mkt-container">
@@ -375,16 +652,49 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
           <span className="t321-mkt-eyebrow">
             <i className="fas fa-lock" aria-hidden="true" /> Secure checkout
           </span>
-          <h1 className="t321-mkt-h1">Complete your enrollment</h1>
-          <p className="t321-mkt-lede">
-            We&rsquo;ll create your Train 321 account and give you instant access to every course
-            below.
-          </p>
+          {isCompany ? (
+            <>
+              <h1 className="t321-mkt-h1">Complete your enrollment</h1>
+              <p className="t321-mkt-lede">
+                We&rsquo;ll create your Train 321 account and give you instant access to every
+                course below.
+              </p>
+            </>
+          ) : (
+            <>
+              {/* Say what is being bought and what it costs, before any field. */}
+              <h1 className="t321-mkt-h1 t321-mkt-checkout__title">
+                {lines.length === 1 ? lines[0].name : "Your order"}
+              </h1>
+              <p className="t321-mkt-lede">
+                {!quote ? (
+                  "One-time payment. "
+                ) : isFree ? (
+                  "No payment needed. "
+                ) : (
+                  <>
+                    <strong>{money(dueToday)}</strong> one-time payment.{" "}
+                  </>
+                )}
+                Start as soon as you finish here.
+              </p>
+              <p className="t321-mkt-checkout__team">
+                Buying for a team?{" "}
+                <button type="button" onClick={() => setAudience("company")}>
+                  See team pricing
+                </button>
+              </p>
+            </>
+          )}
         </div>
 
         <form className="t321-mkt-checkout__grid" onSubmit={onSubmit} noValidate>
           <div className="t321-mkt-checkout__main">
+            {/* An individual is the default and isn't asked: the team
+                switch is a quiet link under the heading. The full step
+                shows once a team is chosen, so they can switch back. */}
             {/* ── 1 · Audience ─────────────────────────────────────────── */}
+            {isCompany && (
             <section className="t321-mkt-checkout__card">
               <h2 className="t321-mkt-checkout__step">
                 <span className="t321-mkt-checkout__step-num">1</span> Who is this training for?
@@ -495,92 +805,95 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
                 </div>
               )}
             </section>
+            )}
 
             {/* ── 2 · Details ──────────────────────────────────────────── */}
             <section className="t321-mkt-checkout__card">
               <h2 className="t321-mkt-checkout__step">
-                <span className="t321-mkt-checkout__step-num">2</span>
+                <span className="t321-mkt-checkout__step-num">{isCompany ? 2 : 1}</span>
                 {isCompany ? "Admin account" : "Your details"}
               </h2>
 
-              <div className="t321-mkt-checkout__row">
-                <Field label="First name" error={errors.first_name} required>
-                  <input
-                    type="text"
-                    autoComplete="given-name"
-                    value={form.first_name}
-                    onChange={set("first_name")}
-                  />
-                </Field>
-                <Field label="Last name" error={errors.last_name} required>
-                  <input
-                    type="text"
-                    autoComplete="family-name"
-                    value={form.last_name}
-                    onChange={set("last_name")}
-                  />
-                </Field>
-              </div>
+              {isCompany ? (
+                <>
+                  {nameRow}
+                  {emailField}
 
-              <Field
-                label="Email"
-                error={errors.email || (emailTaken ? "An account with that email already exists." : undefined)}
-                hint={
-                  isCompany
-                    ? "This becomes the company admin sign-in."
-                    : "This is the email you'll sign in with."
-                }
-                required
-              >
-                <input
-                  type="email"
-                  autoComplete="email"
-                  value={form.email}
-                  onChange={(e) => {
-                    set("email")(e);
-                    setEmailTaken(false);
-                  }}
-                  onBlur={onEmailBlur}
-                />
-              </Field>
+                  <Field
+                    label="Password"
+                    error={errors.password}
+                    hint="Exactly 8 characters."
+                    required
+                  >
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      maxLength={8}
+                      value={form.password}
+                      onChange={set("password")}
+                    />
+                  </Field>
 
-              <Field
-                label="Password"
-                error={errors.password}
-                hint="Exactly 8 characters."
-                required
-              >
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  maxLength={8}
-                  value={form.password}
-                  onChange={set("password")}
-                />
-              </Field>
-
-              <div className="t321-mkt-checkout__row">
-                <Field label="Phone" error={errors.phone} hint="Optional">
-                  <input
-                    type="tel"
-                    autoComplete="tel"
-                    placeholder="(555) 123-4567"
-                    maxLength={14}
-                    value={form.phone}
-                    onChange={setPhone}
-                  />
-                </Field>
-                <Field label="State" hint="Optional">
-                  <select value={form.state} onChange={set("state")}>
-                    <option value="">Select a state…</option>
-                    {US_STATES.map((s) => (
-                      <option key={s.code} value={s.name}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              </div>
+                  <div className="t321-mkt-checkout__row">
+                    <Field label="Phone" error={errors.phone} hint="Optional">
+                      <input
+                        type="tel"
+                        autoComplete="tel"
+                        placeholder="(555) 123-4567"
+                        maxLength={14}
+                        value={form.phone}
+                        onChange={setPhone}
+                      />
+                    </Field>
+                    <Field label="State" hint="Optional">
+                      <select value={form.state} onChange={set("state")}>
+                        <option value="">Select a state…</option>
+                        {US_STATES.map((s) => (
+                          <option key={s.code} value={s.name}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  </div>
+                </>
+              ) : (
+                /* An individual: email, then their name — or, when the email
+                   already has an account, that account's password instead. */
+                <>
+                  {emailField}
+                  {payingAsExisting ? (
+                    <>
+                      <p className="t321-mkt-checkout__returning" role="status">
+                        <i className="fas fa-circle-user" aria-hidden="true" />
+                        <span>
+                          <strong>Welcome back.</strong> You already have a Train 321 account.
+                          Enter its password and we&rsquo;ll add this order to it.
+                        </span>
+                      </p>
+                      <Field label="Your Train 321 password" error={errors.password} required>
+                        <input
+                          type="password"
+                          autoComplete="current-password"
+                          value={form.password}
+                          onChange={set("password")}
+                        />
+                      </Field>
+                      <p className="t321-mkt-checkout__forgot">
+                        <a
+                          href={`${APP_BASE}/#/forgot-password`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Forgot your password?
+                        </a>
+                      </p>
+                    </>
+                  ) : (
+                    nameRow
+                  )}
+                </>
+              )}
 
               {/* Separate billing contact — collapsed by default; the backend
                   only requires the extra fields when the mode is "different". */}
@@ -641,7 +954,7 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
             {/* ── 3 · Payment ──────────────────────────────────────────── */}
             <section className="t321-mkt-checkout__card">
               <h2 className="t321-mkt-checkout__step">
-                <span className="t321-mkt-checkout__step-num">3</span> Payment
+                <span className="t321-mkt-checkout__step-num">{isCompany ? 3 : 2}</span> Payment
               </h2>
 
               {isFree ? (
@@ -680,6 +993,7 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
                       />
                     </div>
                   </Field>
+
                   <p className="t321-mkt-checkout__secure">
                     <i className="fas fa-lock" aria-hidden="true" />
                     Card details go straight to Stripe — they never touch our servers.
@@ -709,6 +1023,8 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
                 <i className="fas fa-exclamation-circle" aria-hidden="true" /> {submitError}
               </p>
             )}
+
+            <div className="t321-mkt-checkout__pay t321-mkt-checkout__pay--inline">{payBlock}</div>
           </div>
 
           {/* ── Order summary ─────────────────────────────────────────── */}
@@ -890,46 +1206,7 @@ function CheckoutForm({ stripeConfigured }: { stripeConfigured: boolean }) {
               </div>
             )}
 
-            <button
-              type="submit"
-              className="t321-mkt-btn t321-mkt-btn--primary t321-mkt-btn--block t321-mkt-btn--lg"
-              disabled={submitting || loading || !quote}
-            >
-              {submitting ? (
-                <>
-                  <i className="fas fa-spinner fa-spin" aria-hidden="true" /> Processing…
-                </>
-              ) : isFree ? (
-                <>Complete enrollment</>
-              ) : isCompany && needsSubscription ? (
-                <>Pay {money(dueToday)} today</>
-              ) : (
-                <>Pay {money(dueToday)}</>
-              )}
-            </button>
-
-            {/* Reassurance under the pay button — the moment of highest
-                hesitation. Quiet, factual, no marketing voice. */}
-            <ul className="t321-mkt-checkout__assure">
-              <li>
-                <i className="fas fa-shield-halved" aria-hidden="true" />
-                Secure 256-bit SSL encrypted payment
-              </li>
-              <li>
-                <i className="fas fa-bolt" aria-hidden="true" />
-                Instant access after purchase
-              </li>
-              <li>
-                <i className="fas fa-headset" aria-hidden="true" />
-                Support at support@train321.com
-              </li>
-            </ul>
-
-            <p className="t321-mkt-checkout__terms">
-              By enrolling you agree to our{" "}
-              <Link href="/legal/terms-conditions">Terms &amp; Conditions</Link> and{" "}
-              <Link href="/legal/privacy-policy">Privacy Policy</Link>.
-            </p>
+            <div className="t321-mkt-checkout__pay t321-mkt-checkout__pay--side">{payBlock}</div>
           </aside>
         </form>
       </div>
@@ -1018,7 +1295,7 @@ function Stepper({
  * comes from the backend rather than being hardcoded here, so it stays correct
  * across staging and production.
  */
-function SuccessPanel({ result }: { result: CheckoutResult }) {
+function SuccessPanel({ result }: { result: Placed }) {
   const sub = result.subscription;
   const nextBilling =
     sub?.periodEnd != null
@@ -1038,12 +1315,26 @@ function SuccessPanel({ result }: { result: CheckoutResult }) {
         <span className="t321-mkt-eyebrow">
           {sub ? "Subscription active" : "Enrollment complete"}
         </span>
-        <h1 className="t321-mkt-h1">You&rsquo;re all set, {result.employee.first_name}.</h1>
-        <p className="t321-mkt-lede">
-          We&rsquo;ve created your account for <strong>{result.employee.email}</strong> and sent a
-          welcome email with your details. Sign in to start{" "}
-          {sub ? "setting up your team" : "your training"}.
-        </p>
+        <h1 className="t321-mkt-h1">
+          You&rsquo;re all set{result.employee.first_name ? `, ${result.employee.first_name}` : ""}.
+        </h1>
+        {result.existingAccount ? (
+          <p className="t321-mkt-lede">
+            Your order is on your account <strong>{result.employee.email}</strong>.{" "}
+            {result.signedIn ? "Your training is ready." : "Sign in to start your training."}
+          </p>
+        ) : result.passwordEmailed ? (
+          <p className="t321-mkt-lede">
+            Your account for <strong>{result.employee.email}</strong> is ready. We&rsquo;ve emailed
+            your sign-in details, including a password, so you can come back any time.
+          </p>
+        ) : (
+          <p className="t321-mkt-lede">
+            We&rsquo;ve created your account for <strong>{result.employee.email}</strong> and sent
+            a welcome email with your details. Sign in to start{" "}
+            {sub ? "setting up your team" : "your training"}.
+          </p>
+        )}
 
         {result.amount > 0 && (
           <p className="t321-mkt-checkout__success-amt">
@@ -1059,11 +1350,14 @@ function SuccessPanel({ result }: { result: CheckoutResult }) {
         )}
 
         <div className="t321-mkt-checkout__success-actions">
+          {/* With a site session the handoff route signs the buyer into the
+              learner app; a plain <a> so nothing prefetches it. */}
           <a
-            href={result.loginUrl}
+            href={result.signedIn ? "/api/auth/handoff" : result.loginUrl}
             className="t321-mkt-btn t321-mkt-btn--primary t321-mkt-btn--lg"
           >
-            Sign in to start <i className="fas fa-arrow-right" aria-hidden="true" />
+            {result.signedIn ? "Start your training" : "Sign in to start"}{" "}
+            <i className="fas fa-arrow-right" aria-hidden="true" />
           </a>
           {result.invoiceUrl && (
             <a
@@ -1076,6 +1370,13 @@ function SuccessPanel({ result }: { result: CheckoutResult }) {
             </a>
           )}
         </div>
+
+        {result.passwordEmailed && (
+          <p className="t321-mkt-checkout__success-note">
+            No email in a few minutes? Check spam, or use &ldquo;Forgot password&rdquo; on the
+            sign-in page.
+          </p>
+        )}
 
         {(result.receiptUrl || sub?.hostedInvoiceUrl) && (
           <p className="t321-mkt-checkout__success-receipt">

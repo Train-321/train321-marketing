@@ -9,9 +9,14 @@
  * That matters: it's what makes the built-in Monetisation reports, the
  * purchase funnel and revenue attribution populate on their own rather than
  * needing a hand-built report per question.
+ *
+ * A purchase is also reported to Google Ads as a conversion (see
+ * lib/googleAdsTag.ts). The Ads tag is configured in app/layout.tsx under the
+ * same production-only condition, so it is just as silent in dev and preview.
  */
 
 import type { CartLine } from "@/components/cart/CartContext";
+import { GOOGLE_ADS_PURCHASE_SEND_TO } from "@/lib/googleAdsTag";
 
 const CURRENCY = "USD";
 
@@ -158,6 +163,15 @@ export function trackPurchase(args: {
     value: args.value,
     ...(args.coupon ? { coupon: args.coupon } : {}),
     items: args.items
+  });
+  // The same sale, reported to Google Ads. It rides the same gtag and the
+  // same queue as the GA4 event, and the same transaction_id, so Google Ads
+  // de-duplicates a refreshed success panel exactly as GA4 does.
+  send("conversion", {
+    send_to: GOOGLE_ADS_PURCHASE_SEND_TO,
+    value: args.value,
+    currency: CURRENCY,
+    transaction_id: args.transactionId
   });
 }
 

@@ -11,6 +11,8 @@ import CartDrawer from "@/components/cart/CartDrawer";
 import CartToast from "@/components/cart/CartToast";
 import { SanityLive, getSiteSettings } from "@/lib/sanity";
 import { GoogleAnalytics } from "@next/third-parties/google";
+import Script from "next/script";
+import { GOOGLE_ADS_ID } from "@/lib/googleAdsTag";
 import JsonLd from "@/components/JsonLd";
 import { ORGANIZATION_LD } from "@/lib/seo";
 import "./globals.css";
@@ -155,6 +157,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </>
         )}
         {GA_ID && <GoogleAnalytics gaId={GA_ID} />}
+        {/* Google Ads rides the gtag.js that GA4 already loads: one more
+            config command makes the Ads account a second destination, which
+            is what the purchase conversion in lib/analytics.ts reports to.
+            Rendered after GoogleAnalytics so its config follows GA's own. */}
+        {GA_ID && (
+          <Script id="google-ads-tag" strategy="afterInteractive">
+            {`window.dataLayer = window.dataLayer || [];
+function gtag(){window.dataLayer.push(arguments);}
+gtag('config', '${GOOGLE_ADS_ID}');`}
+          </Script>
+        )}
       </body>
     </html>
   );

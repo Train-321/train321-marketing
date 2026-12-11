@@ -11,8 +11,9 @@
 .t321-mkt-checkout__head .t321-mkt-h1 { margin: 0.5rem 0 0.6rem; }
 .t321-mkt-checkout__head .t321-mkt-lede { margin: 0; }
 
-/* Two columns on desktop; the summary drops below the form on narrow screens
-   so the buyer fills details first and confirms totals last. */
+/* Two columns on desktop. On narrow screens the summary moves ABOVE the form
+   (see the media query at the foot) so the price is the first thing read, and
+   the pay button moves under the card field. */
 .t321-mkt-checkout__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 22rem;
@@ -759,10 +760,77 @@
 }
 .t321-mkt-checkout__success-receipt a { color: var(--t321-mkt-accent-ink); }
 
+/* The pay button exists twice (summary column / under the card field);
+   exactly one shows. */
+.t321-mkt-checkout__pay--inline { display: none; }
+
 @media (max-width: 960px) {
-  .t321-mkt-checkout__grid { grid-template-columns: minmax(0, 1fr); }
-  .t321-mkt-checkout__summary { position: static; }
+  .t321-mkt-checkout { padding-top: 1.5rem; }
+  .t321-mkt-checkout__head { margin-bottom: 1.25rem; }
+  /* The summary right below states the price; don't say it twice. */
+  .t321-mkt-checkout__head .t321-mkt-lede { display: none; }
+  .t321-mkt-checkout__grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  /* What it costs first, then the form, then pay. */
+  .t321-mkt-checkout__summary { position: static; order: -1; padding: 1.15rem; }
+  .t321-mkt-checkout__summary-title { display: none; }
+  .t321-mkt-checkout__pay--side { display: none; }
+  .t321-mkt-checkout__pay--inline { display: block; }
+  .t321-mkt-checkout__card { padding: 1.25rem; }
 }
 @media (max-width: 520px) {
   .t321-mkt-checkout__row { grid-template-columns: 1fr; }
+}
+
+/* ── Individual checkout: team link, returning buyer ──────────────────── */
+.t321-mkt-checkout__team {
+  margin: 0.7rem 0 0;
+  color: var(--t321-mkt-ink-muted);
+  font-size: 0.92rem;
+}
+.t321-mkt-checkout__team button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--t321-mkt-accent-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.t321-mkt-checkout__returning {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0 0 1rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--t321-mkt-line-strong);
+  border-radius: 10px;
+  background: var(--t321-mkt-paper-sunk);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.t321-mkt-checkout__returning i {
+  margin-top: 0.15rem;
+  color: var(--t321-mkt-accent-ink);
+}
+.t321-mkt-checkout__forgot {
+  margin: -0.35rem 0 0;
+  font-size: 0.88rem;
+}
+.t321-mkt-checkout__forgot a { color: var(--t321-mkt-accent-ink); }
+
+.t321-mkt-checkout__success-note {
+  margin: 1rem 0 0;
+  color: var(--t321-mkt-ink-muted);
+  font-size: 0.9rem;
+}
+
+/* A course name is longer than "Complete your enrollment": keep it a heading,
+   not a poster. */
+.t321-mkt-checkout__head .t321-mkt-checkout__title {
+  font-size: clamp(1.55rem, 1.1rem + 1.6vw, 2.25rem);
+  line-height: 1.15;
+  text-wrap: balance;
 }
