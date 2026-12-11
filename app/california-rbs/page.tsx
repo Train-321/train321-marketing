@@ -58,6 +58,10 @@ const FAQ = [
     a: "Yes. Train 321 is an approved California RBS training provider."
   },
   {
+    q: "What do I need before I start?",
+    a: "Your ABC Server ID. Register on California ABC's RBS Portal to get one, then enter it in the course so we can report your completion to ABC."
+  },
+  {
     q: "What happens after I finish the training?",
     a: "We report your completion to California ABC within 24 hours. You then log in to the ABC's RBS Portal and pass the Alcohol Server Certification Exam with a score of 70% or higher within 30 days of your confirmed training date."
   },
@@ -152,13 +156,17 @@ export default async function CaliforniaRbsLanding({
   const supportEmail = settings?.supportEmail || "info@train321.com";
   const logos: TrustLogo[] =(settings?.trustLogos || []).filter((l) => l.imageUrl).slice(0, 6);
   // A short testimonial keeps this section compact: a featured short one,
-  // else any short one, else the shortest there is.
+  // else any short one, else the shortest there is. The RBS link draws from
+  // California customers first (a Delaware quote means little to a
+  // California server), falling back to all of them.
   const SHORT_QUOTE = 260;
-  const shortQuotes = testimonials.filter((t) => (t.quote || "").length <= SHORT_QUOTE);
+  const fromCa = testimonials.filter((t) => /california/i.test(`${t.company || ""} ${t.quote || ""}`));
+  const quotePool = ids.length === 0 && fromCa.length ? fromCa : testimonials;
+  const shortQuotes = quotePool.filter((t) => (t.quote || "").length <= SHORT_QUOTE);
   const quote =
     shortQuotes.find((t) => t.featured) ??
     shortQuotes[0] ??
-    [...testimonials].sort((a, b) => (a.quote || "").length - (b.quote || "").length)[0];
+    [...quotePool].sort((a, b) => (a.quote || "").length - (b.quote || "").length)[0];
   const total = courses.reduce((s, c) => s + c.price, 0);
   const priceLabel = courses.length ? money(total) : null;
   // Today's price: the discounted total when the arrival code takes money off.
@@ -173,13 +181,20 @@ export default async function CaliforniaRbsLanding({
   const isRbs = ids.length === 0;
   const heroCertTitle = isRbs ? "California RBS Training" : courses[0]?.name || "Your course";
   // Two proof points under the hero: the first can come from Studio (its
-  // first proof point), the second is always "Instant certificate".
+  // first proof point). The second is the ABC report for RBS; never "Instant
+  // certificate" there, since the state certification comes from ABC after
+  // its exam, and a searcher for "RBS certification" reads it as a promise.
   const heroChecks = [
     cms?.proofPoints[0] || (isRbs ? "Approved California provider" : "Instant access"),
-    "Instant certificate"
+    isRbs ? "Reported to ABC within 24 hours" : "Instant certificate"
   ];
   const howSteps = isRbs
     ? [
+        {
+          icon: "fas fa-id-card",
+          t: "Get your ABC Server ID",
+          d: "Register on California ABC's RBS Portal. You'll enter your Server ID in the course so we can report your completion."
+        },
         {
           icon: "fas fa-laptop",
           t: "Complete the training",
@@ -291,7 +306,7 @@ export default async function CaliforniaRbsLanding({
             {/* The main call to action: type your name → it appears on the
                 certificate on the right → "Get my certificate" opens checkout
                 with the name filled in. */}
-            <HeroNameBar />
+            <HeroNameBar label={priceLabel ? `Start now — ${priceLabel}` : undefined} />
             {/* Trust strip: the reassurance US buyers look for next to a Buy button. */}
             <ul className="rbs-hero__trust">
               <li>
@@ -346,49 +361,9 @@ export default async function CaliforniaRbsLanding({
         </section>
       )}
 
-      {/* ④ How you get certified — split: heading + Enroll on the left, a
-          numbered list of the three steps on the right. */}
-      <section className="rbs-section rbs-section--tint rbs-how" id="rbs-how" aria-labelledby="rbs-how-title">
-        <div className="rbs-wrap rbs-how__grid">
-          <div className="rbs-how__head rbs-reveal">
-            <p className="rbs-kicker">How it works</p>
-            <h2 id="rbs-how-title" className="rbs-h2">
-              {isRbs ? "How you get RBS certified" : "Three simple steps"}
-            </h2>
-            <p className="rbs-how__sub">
-              {isRbs
-                ? "From enrolling to your California Alcohol Server Certification, in three steps."
-                : "From enrolling to your certificate — all online."}
-            </p>
-          </div>
-          <ol className="rbs-how__steps">
-            {howSteps.map((s, i) => (
-              <li key={s.t} className="rbs-how__step rbs-reveal" style={{ ["--rbs-d" as string]: `${i * 120}ms` }}>
-                <span className="rbs-how__num" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <div className="rbs-how__body">
-                  <h3>
-                    <span className="rbs-sr-only">Step {i + 1}: </span>
-                    {s.t}
-                  </h3>
-                  <p>{s.d}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          {/* Desktop: sits under the heading (left column); phones: after the steps. */}
-          <div className="rbs-how__foot rbs-reveal">
-            <a href="#rbs-checkout" className="rbs-btn rbs-btn--pay rbs-btn--glow rbs-how__cta">
-              Enroll now <i className="fas fa-arrow-right" aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-        {/* Thanksgiving: a pumpkin pair resting on the section's bottom edge. */}
-        {fall && <RbsPumpkins className="rbs-fall-patch--how" />}
-      </section>
-
-      {/* ⑤ Enroll — the checkout (every "Enroll now" button lands here). */}
+      {/* ③ Enroll — the checkout, straight after the hero: ad visitors leave in
+          seconds, so the price and the email field come before the explainer.
+          Every "Enroll now" button lands here. */}
       <section className="rbs-checkout" id="rbs-checkout" aria-label="Enroll">
         <div className="rbs-wrap">
           {courses.length > 0 ? (
@@ -425,25 +400,53 @@ export default async function CaliforniaRbsLanding({
         </div>
       </section>
 
+      {/* ④ How you get certified — split: heading + Enroll on the left, a
+          numbered list of the three steps on the right. */}
+      <section className="rbs-section rbs-section--tint rbs-how" id="rbs-how" aria-labelledby="rbs-how-title">
+        <div className="rbs-wrap rbs-how__grid">
+          <div className="rbs-how__head rbs-reveal">
+            <p className="rbs-kicker">How it works</p>
+            <h2 id="rbs-how-title" className="rbs-h2">
+              {isRbs ? "How you get RBS certified" : "Three simple steps"}
+            </h2>
+            <p className="rbs-how__sub">
+              {isRbs
+                ? "From enrolling to your California Alcohol Server Certification, in four steps."
+                : "From enrolling to your certificate — all online."}
+            </p>
+          </div>
+          <ol className="rbs-how__steps">
+            {howSteps.map((s, i) => (
+              <li key={s.t} className="rbs-how__step rbs-reveal" style={{ ["--rbs-d" as string]: `${i * 120}ms` }}>
+                <span className="rbs-how__num" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <div className="rbs-how__body">
+                  <h3>
+                    <span className="rbs-sr-only">Step {i + 1}: </span>
+                    {s.t}
+                  </h3>
+                  <p>{s.d}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {/* Desktop: sits under the heading (left column); phones: after the steps. */}
+          <div className="rbs-how__foot rbs-reveal">
+            <a href="#rbs-checkout" className="rbs-btn rbs-btn--pay rbs-btn--glow rbs-how__cta">
+              Enroll now <i className="fas fa-arrow-right" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+        {/* Thanksgiving: a pumpkin pair resting on the section's bottom edge. */}
+        {fall && <RbsPumpkins className="rbs-fall-patch--how" />}
+      </section>
+
       {/* Phones: a slim enroll bar once the hero button has scrolled away. */}
       <StickyEnroll label={`Enroll now${nowLabel ? ` — ${nowLabel}` : ""}`} />
       <RevealOnScroll />
       {fall && <FallPageLeaves />}
 
-      {quote && (
-        <section className="rbs-section rbs-section--tint rbs-section--quote" aria-label="What learners say">
-          <div className="rbs-wrap rbs-wrap--narrow">
-            <figure className="rbs-quote rbs-reveal">
-              <span className="rbs-quote__stars" aria-label="5 stars">★★★★★</span>
-              <blockquote>&ldquo;{quote.quote}&rdquo;</blockquote>
-              <figcaption>
-                <strong>{quote.name}</strong>
-                {(quote.role || quote.company) && <span>{[quote.role, quote.company].filter(Boolean).join(", ")}</span>}
-              </figcaption>
-            </figure>
-          </div>
-        </section>
-      )}
 
       <section className="rbs-section" aria-labelledby="rbs-faq-title">
         <div className="rbs-wrap rbs-faq">
