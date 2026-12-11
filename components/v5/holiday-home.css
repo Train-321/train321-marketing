@@ -202,6 +202,8 @@
   position: absolute; top: -12px; left: -4px; width: calc(100% + 8px); height: 34px; overflow: visible;
   filter: drop-shadow(0 3px 3px rgba(40, 80, 140, 0.14));
 }
+/* phones: the map card runs edge to edge, so the cap stays within it (no sideways scroll) */
+@media (max-width: 575.98px) { .hh-panel .hh-snowcap { left: 0; width: 100%; } }
 .hh-panel__bells {
   position: absolute; top: -34px; left: -22px; width: 84px; transform: rotate(-14deg);
   filter: drop-shadow(0 8px 10px rgba(120, 80, 10, 0.28));

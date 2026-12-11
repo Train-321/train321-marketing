@@ -507,6 +507,27 @@ export function C2PanelDecor() {
   );
 }
 
+/** Just the hanging ornaments, for the night Christmas map card (?event=christmas):
+ *  kept right of its bells, which stay as they are. */
+const NIGHT_HANGS: Array<[number, number, "red" | "gold" | "green" | "star", number]> = [
+  [26, 34, "red", 18], [39, 56, "gold", 15], [53, 28, "star", 18], [66, 48, "green", 16], [79, 34, "gold", 17], [91, 58, "red", 14]
+];
+export function C2PanelHangs() {
+  return (
+    <div className="t321-hol-home hh-panel" aria-hidden="true">
+      {NIGHT_HANGS.map(([x, len, kind, size], i) => (
+        <span
+          key={i}
+          className="v5-c2-hang"
+          style={css({ left: `${x}%`, "--c2-len": `${len}px`, animationDelay: `${-((i * 0.7) % 3)}s` })}
+        >
+          <Hang kind={kind} size={size} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /* ── Gift sleigh with gold reindeer (beside "Show more") ────────────────── */
 
 /** A gold reindeer in mid-leap, facing left. */

@@ -42,7 +42,7 @@ import HomeHolidayBar, {
 import { HolidayHeroDecor, HolidayPageFlakes, useHolidayParam } from "@/components/holiday/HolidayKit";
 import { newYearFor } from "@/components/holiday/holiday";
 import { useChristmas2 } from "./christmas2/event";
-import { C2Bar, C2HeroDecor, C2PanelDecor, C2SaleCard, C2Sections } from "./christmas2/Christmas2";
+import { C2Bar, C2HeroDecor, C2PanelDecor, C2PanelHangs, C2SaleCard, C2Sections } from "./christmas2/Christmas2";
 
 type CompanyStat = { value: string; label: string };
 
@@ -141,7 +141,7 @@ export default function HomeV5({
         <CourseExplorer
           simple
           listTop={fall ? <FallSaleCard /> : c2 ? <C2SaleCard /> : holiday === "christmas" ? <HomeChristmasListDecor /> : undefined}
-          panelDecor={fall ? <FallPanelVine /> : c2 ? <C2PanelDecor /> : holiday === "christmas" ? <HomeChristmasPanelDecor /> : undefined}
+          panelDecor={fall ? <FallPanelVine /> : c2 ? <C2PanelDecor /> : holiday === "christmas" ? <><HomeChristmasPanelDecor /><C2PanelHangs /></> : undefined}
         />
         <PopularRail courses={courses} slugs={popularSlugs} head={home?.popularHead} />
         <StatsBand stats={companyStats} />
