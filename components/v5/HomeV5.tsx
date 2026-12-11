@@ -32,6 +32,17 @@ import FallPageLeaves from "./fall/FallPageLeaves";
 import FallSaleCard from "./fall/FallSaleCard";
 import FallPanelVine from "./fall/FallPanelVine";
 import "./fall/fall.css";
+import HomeHolidayBar, {
+  HomeChristmasDecor,
+  HomeChristmasListDecor,
+  HomeChristmasPanelDecor,
+  HomeChristmasSections,
+  HomeSnowfall
+} from "./HomeHoliday";
+import { HolidayHeroDecor, HolidayPageFlakes, useHolidayParam } from "@/components/holiday/HolidayKit";
+import { newYearFor } from "@/components/holiday/holiday";
+import { useChristmas2 } from "./christmas2/event";
+import { C2Bar, C2HeroDecor, C2PanelDecor, C2SaleCard, C2Sections } from "./christmas2/Christmas2";
 
 type CompanyStat = { value: string; label: string };
 
@@ -96,27 +107,41 @@ export default function HomeV5({
   // ever be live together, Halloween keeps the page exactly as it is today.
   const fallLive = useFall(forceEvent);
   const fall = !halloween && fallLive;
-  const eventClass = halloween ? " v5--halloween" : fall ? " v5--fall" : "";
+  // Christmas / New Year look: ONLY with ?event=christmas or ?event=newyear
+  // (components/holiday). Never alongside Halloween or Thanksgiving, and the
+  // plain homepage (no ?event=) is untouched.
+  const holidayAsked = useHolidayParam();
+  // ?event=christmas2: the daylight, American Christmas look (components/v5/christmas2).
+  const c2Asked = useChristmas2();
+  const c2 = !halloween && !fall && c2Asked;
+  const holiday = !halloween && !fall && !c2 ? holidayAsked : null;
+  const eventClass = halloween ? " v5--halloween" : fall ? " v5--fall" : c2 ? " v5--c2" : holiday ? ` v5--hol v5--hol-${holiday}` : "";
 
   return (
     <FinderV5Provider marketplace={marketplace}>
       {halloween && <HalloweenBar />}
       {fall && <FallBar />}
       {fall && <FallPageLeaves />}
+      {holiday && <HomeHolidayBar kind={holiday} year={newYearFor()} />}
+      {c2 && <C2Bar />}
+      {c2 && <C2Sections />}
+      {holiday === "christmas" && <HomeSnowfall />}
+      {holiday === "christmas" && <HomeChristmasSections />}
+      {holiday === "newyear" && <HolidayPageFlakes kind={holiday} watch=".v5--hol .v5-hero" />}
       <div className={`v5${eventClass}`}>
         <HeroV5
           audience={audience}
           onAudience={chooseAudience}
           home={home}
-          decor={halloween ? <HalloweenDecor /> : fall ? <FallDecor /> : null}
+          decor={halloween ? <HalloweenDecor /> : fall ? <FallDecor /> : c2 ? <C2HeroDecor /> : holiday === "christmas" ? <HomeChristmasDecor /> : holiday ? <HolidayHeroDecor kind={holiday} /> : null}
         />
         <TrustStrip logos={trustLogos} label={studio?.trustLabel} />
         <PillarsV5 head={home?.pillarsHead} pillars={home?.pillars} />
         {/* State and course type are picked once, in the hero finder bar. */}
         <CourseExplorer
           simple
-          listTop={fall ? <FallSaleCard /> : undefined}
-          panelDecor={fall ? <FallPanelVine /> : undefined}
+          listTop={fall ? <FallSaleCard /> : c2 ? <C2SaleCard /> : holiday === "christmas" ? <HomeChristmasListDecor /> : undefined}
+          panelDecor={fall ? <FallPanelVine /> : c2 ? <C2PanelDecor /> : holiday === "christmas" ? <HomeChristmasPanelDecor /> : undefined}
         />
         <PopularRail courses={courses} slugs={popularSlugs} head={home?.popularHead} />
         <StatsBand stats={companyStats} />
