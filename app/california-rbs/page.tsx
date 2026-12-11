@@ -18,6 +18,9 @@ import RevealOnScroll from "./RevealOnScroll";
 import FallTheme, { FallPageLeaves, RbsPumpkins } from "./FallTheme";
 import { isRbsFall } from "./fall";
 import RbsFallBar from "./RbsFallBar";
+import { RbsHolidayBar, HolidayHowDecor } from "./HolidayTheme";
+import { HolidayHeroDecor, HolidayPageFlakes } from "@/components/holiday/HolidayKit";
+import { holidayFromParam, newYearFor } from "@/components/holiday/holiday";
 import "./rbs.css";
 
 // California RBS — the ad landing page. Where visitors land after clicking a
@@ -163,15 +166,30 @@ export default async function CaliforniaRbsLanding({
       ];
   // Thanksgiving look (no promo) until the homepage's fall end date (fall.ts).
   const fall = isRbsFall();
+  // Christmas / New Year look — only when the link asks for it
+  // (?event=christmas or ?event=newyear, see holiday.ts). No ?event= = the
+  // page exactly as before. Never together with the Thanksgiving look.
+  const holiday = fall ? null : holidayFromParam(one(sp.event));
+  const holidayYear = newYearFor();
 
   return (
-    <div className={`t321-rbs${fall ? " rbs--fall" : ""}`}>
+    <div className={`t321-rbs${fall ? " rbs--fall" : ""}${holiday ? ` rbs--hol rbs--hol-${holiday}` : ""}`}>
       {/* Landing page: the site header/footer step aside so the only way
           forward is the checkout. */}
       <style>{`.t321-mkt-header,.t321-mkt-footer{display:none !important;}`}</style>
 
       {/* Thanksgiving offer bar (live THANKSGIVING code from the LMS). */}
       {fall && <RbsFallBar />}
+      {/* Christmas / New Year greeting bar (?event= only). */}
+      {holiday && (
+        <RbsHolidayBar
+          kind={holiday}
+          year={holidayYear}
+          isRbs={isRbs}
+          promoCode={courses.length ? RBS_AUTO_PROMO : ""}
+          courseIds={courses.map((c) => c.id)}
+        />
+      )}
 
       <p className="rbs-ribbon">
         <i className="fas fa-shield-alt" aria-hidden="true" />{" "}
@@ -205,6 +223,7 @@ export default async function CaliforniaRbsLanding({
       <section className="rbs-hero" aria-labelledby="rbs-hero-title">
         {/* Thanksgiving decoration behind the hero (no promo); ends by itself. */}
         {fall && <FallTheme />}
+        {holiday && <HolidayHeroDecor kind={holiday} />}
         <div className="rbs-wrap rbs-hero__grid">
           <div className="rbs-hero__copy">
             <p className="rbs-hero__eyebrow">
@@ -255,7 +274,7 @@ export default async function CaliforniaRbsLanding({
           </div>
           {/* Live certificate: their name fills in as they type, then it
               carries into the checkout (HeroCertificate.tsx). */}
-          <HeroCertificate courseTitle={heroCertTitle} showChipA={isRbs} fall={fall} />
+          <HeroCertificate courseTitle={heroCertTitle} showChipA={isRbs} fall={fall} holiday={holiday} holidayYear={holidayYear} />
         </div>
       </section>
 
@@ -316,6 +335,7 @@ export default async function CaliforniaRbsLanding({
         </div>
         {/* Thanksgiving: a pumpkin pair resting on the section's bottom edge. */}
         {fall && <RbsPumpkins className="rbs-fall-patch--how" />}
+        {holiday && <HolidayHowDecor kind={holiday} />}
       </section>
 
       {/* ⑤ Enroll — the checkout (every "Enroll now" button lands here). */}
@@ -337,6 +357,7 @@ export default async function CaliforniaRbsLanding({
               stateCode={linkState}
               isRbsDefault={isRbs}
               fall={fall}
+              holiday={holiday}
               review={
                 quote?.quote
                   ? { text: quote.quote, name: quote.name, role: [quote.role, quote.company].filter(Boolean).join(", ") }
@@ -359,6 +380,7 @@ export default async function CaliforniaRbsLanding({
       <StickyEnroll label={`Enroll now${priceLabel ? ` — ${priceLabel}` : ""}`} />
       <RevealOnScroll />
       {fall && <FallPageLeaves />}
+      {holiday && <HolidayPageFlakes kind={holiday} watch=".t321-rbs .rbs-hero, .t321-rbs #rbs-checkout" />}
 
       {quote && (
         <section className="rbs-section rbs-section--tint rbs-section--quote" aria-label="What learners say">

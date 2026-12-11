@@ -1,0 +1,298 @@
+/* Christmas / New Year look for the California RBS page (HolidayTheme.tsx).
+   Only used when the link has ?event=christmas or ?event=newyear: every rule
+   is scoped to the theme's own classes (.t321-hol-*) or to the page wrapper's
+   .rbs--hol-* class, so the normal page is never affected. Decorations are
+   click-through and sit behind the content; motion stops under
+   prefers-reduced-motion. */
+
+/* ── Greeting bar ─────────────────────────────────────────────────────── */
+:is(.t321-hol, .t321-hol *).t321-hol-bar {
+  position: relative; overflow: hidden; isolation: isolate; color: #fff;
+  background:
+    radial-gradient(620px 140px at 12% 0%, rgba(215, 169, 68, 0.3), transparent 70%),
+    radial-gradient(520px 140px at 92% 100%, rgba(108, 184, 255, 0.2), transparent 70%),
+    linear-gradient(90deg, #071a31 0%, #102c51 50%, #071a31 100%);
+  border-bottom: 1px solid rgba(215, 169, 68, 0.4);
+}
+:is(.t321-hol, .t321-hol *).t321-hol-bar--newyear {
+  background:
+    radial-gradient(620px 140px at 12% 0%, rgba(243, 199, 79, 0.34), transparent 70%),
+    radial-gradient(520px 140px at 92% 100%, rgba(233, 174, 143, 0.22), transparent 70%),
+    linear-gradient(90deg, #0a1426 0%, #1b2440 50%, #0a1426 100%);
+}
+/* Faint starry texture. */
+:is(.t321-hol, .t321-hol *).t321-hol-bar::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.5;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.55) 0.8px, transparent 1.2px),
+    radial-gradient(rgba(243, 210, 122, 0.6) 0.8px, transparent 1.3px);
+  background-size: 34px 34px, 52px 52px;
+  background-position: 0 0, 17px 21px;
+}
+/* A soft band of light sweeping across now and then. */
+:is(.t321-hol, .t321-hol *).t321-hol-bar__shine {
+  position: absolute; z-index: -1; top: 0; bottom: 0; left: -30%; width: 22%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+  animation: rbsHolShine 7s ease-in-out 1.5s infinite;
+}
+@keyframes rbsHolShine { 0% { left: -30%; } 45%, 100% { left: 120%; } }
+:is(.t321-hol, .t321-hol *).t321-hol-bar__inner {
+  max-width: 1140px; margin: 0 auto; padding: 9px 52px 9px 20px;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 22px;
+}
+:is(.t321-hol, .t321-hol *).t321-hol-bar__greet { display: flex; align-items: center; gap: 10px; min-width: 0; }
+:is(.t321-hol, .t321-hol *).t321-hol-bar__icon {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  color: #f3d27a; border: 1px solid rgba(243, 210, 122, 0.55);
+  background: radial-gradient(circle at 35% 30%, rgba(243, 210, 122, 0.25), rgba(243, 210, 122, 0.04));
+  box-shadow: 0 0 14px rgba(243, 210, 122, 0.25);
+}
+:is(.t321-hol, .t321-hol *).t321-hol-bar__icon svg { width: 16px; height: 16px; animation: rbsHolSpin 14s linear infinite; }
+@keyframes rbsHolSpin { to { transform: rotate(360deg); } }
+:is(.t321-hol, .t321-hol *).t321-hol-bar__title {
+  font-family: var(--rbs-serif, var(--font-fraunces), Georgia, serif); font-weight: 700; font-size: 1.08rem; letter-spacing: 0.005em; white-space: nowrap;
+  background: linear-gradient(90deg, #f8e3a3 0%, #d7a944 35%, #fff1c4 55%, #d7a944 80%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: rbsHolFoil 6s linear infinite;
+}
+@keyframes rbsHolFoil { to { background-position: -200% 0; } }
+:is(.t321-hol, .t321-hol *).t321-hol-bar__msg { font-size: 0.86rem; color: rgba(255, 255, 255, 0.84); }
+/* The offer (only while the LMS says the code is live). */
+:is(.t321-hol, .t321-hol *).t321-hol-bar__deal { font-size: 0.88rem; color: rgba(255, 255, 255, 0.86); white-space: nowrap; }
+:is(.t321-hol, .t321-hol *).t321-hol-bar__deal strong { font-size: 1rem; font-weight: 800; color: #fff; letter-spacing: 0.01em; }
+/* The code on a gold ticket, with "Apply code". */
+:is(.t321-hol, .t321-hol *).t321-hol-ticket {
+  position: relative; display: inline-flex; align-items: stretch; flex: none; border-radius: 9px; overflow: hidden;
+  border: 1px dashed rgba(243, 210, 122, 0.85); background: rgba(243, 210, 122, 0.1);
+  box-shadow: 0 6px 18px -8px rgba(243, 199, 79, 0.7);
+}
+:is(.t321-hol, .t321-hol *).t321-hol-ticket__code {
+  display: inline-flex; align-items: center; padding: 6px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86rem; font-weight: 800; letter-spacing: 0.12em; color: #f6dc8f;
+}
+:is(.t321-hol, .t321-hol *).t321-hol-ticket__action {
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 0; cursor: pointer;
+  font: inherit; font-size: 0.8rem; font-weight: 700; color: #0b2340; white-space: nowrap;
+  background: linear-gradient(180deg, #f6dc8f 0%, #d7a944 100%);
+  border-left: 1px dashed rgba(11, 35, 64, 0.35);
+  transition: filter 0.2s ease;
+}
+:is(.t321-hol, .t321-hol *).t321-hol-ticket__action:hover { filter: brightness(1.06); }
+:is(.t321-hol, .t321-hol *).t321-hol-ticket__action:focus-visible { outline: 2px solid #f3d27a; outline-offset: -3px; }
+:is(.t321-hol, .t321-hol *).t321-hol-ticket__action--done { cursor: default; color: #0f5132; background: linear-gradient(180deg, #c9f2dc 0%, #8fdcb3 100%); }
+:is(.t321-hol, .t321-hol *).t321-hol-bar__clock { display: flex; align-items: center; gap: 8px; }
+:is(.t321-hol, .t321-hol *).t321-hol-bar__until { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #f3d27a; white-space: nowrap; }
+:is(.t321-hol, .t321-hol *).t321-hol-bar__tiles { display: flex; gap: 4px; }
+:is(.t321-hol, .t321-hol *).t321-hol-bar__tile {
+  display: grid; justify-items: center; min-width: 36px; padding: 3px 4px 2px; border-radius: 7px;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
+}
+:is(.t321-hol, .t321-hol *).t321-hol-bar__tile b { font-size: 0.9rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+:is(.t321-hol, .t321-hol *).t321-hol-bar__tile small { font-size: 0.55rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
+:is(.t321-hol, .t321-hol *).t321-hol-bar__cta {
+  display: inline-flex; align-items: center; gap: 7px; padding: 7px 15px; border: 0; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 0.8rem; font-weight: 700; color: #0b2340; white-space: nowrap;
+  background: linear-gradient(180deg, #f6dc8f 0%, #d7a944 100%);
+  box-shadow: 0 6px 16px -6px rgba(243, 199, 79, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+:is(.t321-hol, .t321-hol *).t321-hol-bar__cta:hover { transform: translateY(-1px); box-shadow: 0 10px 20px -8px rgba(243, 199, 79, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+:is(.t321-hol, .t321-hol *).t321-hol-bar__cta:focus-visible,
+:is(.t321-hol, .t321-hol *).t321-hol-bar__close:focus-visible { outline: 2px solid #f3d27a; outline-offset: 2px; }
+:is(.t321-hol, .t321-hol *).t321-hol-bar__close {
+  position: absolute; top: 50%; right: 10px; transform: translateY(-50%);
+  display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; cursor: pointer;
+  color: rgba(255, 255, 255, 0.7); background: transparent; transition: background 0.2s ease, color 0.2s ease;
+}
+:is(.t321-hol, .t321-hol *).t321-hol-bar__close:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+@media (max-width: 1023.98px) { :is(.t321-hol, .t321-hol *).t321-hol-bar__msg { display: none; } }
+@media (max-width: 699.98px) {
+  :is(.t321-hol, .t321-hol *).t321-hol-bar__inner { flex-wrap: nowrap; gap: 10px; padding: 7px 44px 7px 12px; }
+  :is(.t321-hol, .t321-hol *).t321-hol-bar__clock { display: none; }
+  :is(.t321-hol, .t321-hol *).t321-hol-bar__title { font-size: 0.95rem; }
+  :is(.t321-hol, .t321-hol *).t321-hol-bar__icon { width: 26px; height: 26px; }
+  :is(.t321-hol, .t321-hol *).t321-hol-bar__cta { padding: 6px 12px; font-size: 0.76rem; }
+  /* With an offer: icon + "20% off" + the ticket (the greeting steps aside). */
+  :is(.t321-hol, .t321-hol *).t321-hol-bar.has-offer .t321-hol-bar__title,
+  :is(.t321-hol, .t321-hol *).t321-hol-bar__deal-rest,
+  :is(.t321-hol, .t321-hol *).t321-hol-ticket__long { display: none; }
+  :is(.t321-hol, .t321-hol *).t321-hol-ticket__code { padding: 5px 8px; font-size: 0.76rem; letter-spacing: 0.08em; }
+  :is(.t321-hol, .t321-hol *).t321-hol-ticket__action { padding: 0 10px; font-size: 0.74rem; }
+}
+@media (max-width: 379.98px) { :is(.t321-hol, .t321-hol *).t321-hol-bar__icon { display: none; } }
+
+/* ── Hero ─────────────────────────────────────────────────────────────── */
+:is(.t321-hol, .t321-hol *).t321-hol-hero { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; --hol-dist: 720px; }
+:is(.t321-hol, .t321-hol *).t321-hol-hero--christmas {
+  background:
+    radial-gradient(520px 320px at 6% 0%, rgba(108, 184, 255, 0.16), transparent 70%),
+    radial-gradient(420px 280px at 100% 100%, rgba(200, 50, 58, 0.05), transparent 70%);
+}
+:is(.t321-hol, .t321-hol *).t321-hol-hero--newyear {
+  background:
+    radial-gradient(520px 320px at 6% 0%, rgba(243, 199, 79, 0.16), transparent 70%),
+    radial-gradient(420px 280px at 100% 100%, rgba(233, 174, 143, 0.1), transparent 70%);
+}
+/* String lights hanging along the hero's top edge. */
+:is(.t321-hol, .t321-hol *).t321-hol-lights { position: absolute; left: 0; right: 0; top: 0; height: 60px; }
+:is(.t321-hol, .t321-hol *).t321-hol-lights__wire { position: absolute; inset: 0; width: 100%; height: 60px; overflow: visible; }
+:is(.t321-hol, .t321-hol *).t321-hol-lights__wire path { fill: none; stroke: #2f3e52; stroke-width: 1.4; opacity: 0.5; vector-effect: non-scaling-stroke; }
+:is(.t321-hol, .t321-hol *).t321-hol-bulb {
+  position: absolute; width: 9px; height: 13px; margin-left: -4.5px; margin-top: 2px;
+  border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%;
+  background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.85) 0 16%, var(--hol-c) 48%);
+  box-shadow: 0 0 10px 1px var(--hol-c);
+  animation: rbsHolTwinkleBulb 2.6s ease-in-out var(--hol-d, 0s) infinite alternate;
+}
+:is(.t321-hol, .t321-hol *).t321-hol-bulb::before {
+  content: ""; position: absolute; top: -3px; left: 50%; width: 5px; height: 4px; margin-left: -2.5px;
+  border-radius: 1px; background: #3a4a60;
+}
+@keyframes rbsHolTwinkleBulb {
+  0% { opacity: 0.55; box-shadow: 0 0 3px 0 var(--hol-c); }
+  100% { opacity: 1; box-shadow: 0 0 14px 2px var(--hol-c); }
+}
+/* Gentle snow (Christmas) / gold confetti (New Year). */
+:is(.t321-hol, .t321-hol *).t321-hol-fall {
+  position: absolute; top: -24px; width: var(--hol-size); height: var(--hol-size);
+  color: #9fb9d8; opacity: 0.55; border-radius: 50%;
+  background: radial-gradient(circle, #cddcee 0 38%, transparent 70%);
+  animation: rbsHolFall var(--hol-dur) linear var(--hol-delay) infinite;
+}
+:is(.t321-hol, .t321-hol *).t321-hol-fall:not(:empty) { background: none; }
+:is(.t321-hol, .t321-hol *).t321-hol-fall svg { display: block; width: 100%; height: 100%; }
+:is(.t321-hol, .t321-hol *).t321-hol-fall--confetti {
+  width: calc(var(--hol-size) * 0.55); border-radius: 2px; opacity: 0.5; background: var(--hol-c);
+}
+@keyframes rbsHolFall {
+  0% { transform: translate3d(0, -20px, 0) rotate(0deg); }
+  100% { transform: translate3d(var(--hol-drift), var(--hol-dist), 0) rotate(320deg); }
+}
+/* New Year sparkles. */
+:is(.t321-hol, .t321-hol *).t321-hol-spark {
+  position: absolute; width: var(--hol-size); height: var(--hol-size); color: #d7a944;
+  animation: rbsHolTwinkle 2.8s ease-in-out var(--hol-d, 0s) infinite;
+}
+:is(.t321-hol, .t321-hol *).t321-hol-spark svg { display: block; width: 100%; height: 100%; }
+@keyframes rbsHolTwinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.7) rotate(0deg); }
+  50% { opacity: 0.95; transform: scale(1) rotate(18deg); }
+}
+@media (max-width: 939.98px) {
+  /* Lights clear the top of the hero; calmer on phones. */
+  .t321-rbs.rbs--hol .rbs-hero { padding-top: 34px; }
+  :is(.t321-hol, .t321-hol *).t321-hol-bulb--extra,
+  :is(.t321-hol, .t321-hol *).t321-hol-fall--extra { display: none; }
+  :is(.t321-hol, .t321-hol *).t321-hol-spark:nth-of-type(2n) { display: none; }
+}
+
+/* ── Certificate ──────────────────────────────────────────────────────── */
+/* Christmas: three baubles hanging from a holly sprig at the top-right. */
+:is(.t321-hol, .t321-hol *).t321-hol-baubles { position: absolute; z-index: 3; top: 20px; right: 16px; width: 104px; height: 1px; pointer-events: none; }
+:is(.t321-hol, .t321-hol *).t321-hol-bauble {
+  position: absolute; top: 4px; display: flex; flex-direction: column; align-items: center;
+  transform-origin: 50% 0; animation: rbsHolSway 4.2s ease-in-out infinite;
+}
+:is(.t321-hol, .t321-hol *).t321-hol-bauble::before { content: ""; width: 1.2px; height: var(--hol-len); background: linear-gradient(#b89545, #d8bb6a); }
+:is(.t321-hol, .t321-hol *).t321-hol-bauble__svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 8px rgba(11, 35, 64, 0.22)); }
+:is(.t321-hol, .t321-hol *).t321-hol-bauble--a { right: 62px; width: 24px; animation-duration: 4.6s; }
+:is(.t321-hol, .t321-hol *).t321-hol-bauble--b { right: 30px; width: 32px; animation-delay: -1.4s; }
+:is(.t321-hol, .t321-hol *).t321-hol-bauble--c { right: 6px; width: 20px; animation-duration: 3.8s; animation-delay: -2.2s; }
+@keyframes rbsHolSway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+:is(.t321-hol, .t321-hol *).t321-hol-holly svg { display: block; width: 100%; height: auto; }
+:is(.t321-hol, .t321-hol *).t321-hol-holly--cert { position: absolute; top: -14px; right: 20px; width: 60px; filter: drop-shadow(0 3px 4px rgba(11, 35, 64, 0.2)); }
+/* New Year: a gold foil "Hello 20XX" seal. */
+:is(.t321-hol, .t321-hol *).t321-hol-seal {
+  position: absolute; z-index: 3; top: 0; right: -10px; width: 96px; pointer-events: none;
+  transform: rotate(9deg); filter: drop-shadow(0 10px 14px rgba(11, 35, 64, 0.28));
+  animation: rbsHolFloat 5s ease-in-out infinite;
+}
+:is(.t321-hol, .t321-hol *).t321-hol-seal svg { display: block; width: 100%; height: auto; overflow: visible; }
+:is(.t321-hol, .t321-hol *).t321-hol-seal__hello { font-family: inherit; font-size: 9px; font-weight: 800; letter-spacing: 2.6px; fill: #5a3f0c; }
+:is(.t321-hol, .t321-hol *).t321-hol-seal__year { font-family: var(--rbs-serif, var(--font-fraunces), Georgia, serif); font-size: 22px; font-weight: 700; fill: #3d2a06; }
+@keyframes rbsHolFloat { 0%, 100% { transform: rotate(9deg) translateY(0); } 50% { transform: rotate(6deg) translateY(-4px); } }
+@media (max-width: 939.98px) {
+  :is(.t321-hol, .t321-hol *).t321-hol-baubles { transform: scale(0.72); transform-origin: 100% 0; right: 6px; }
+  :is(.t321-hol, .t321-hol *).t321-hol-seal { width: 68px; right: -2px; }
+}
+
+/* ── How it works ─────────────────────────────────────────────────────── */
+.t321-rbs.rbs--hol .rbs-how { position: relative; }
+.t321-rbs.rbs--hol .rbs-how > .rbs-wrap { position: relative; z-index: 1; }
+/* Christmas: wrapped gifts resting on the section's bottom edge. */
+.t321-rbs.rbs--hol-christmas .rbs-how { padding-bottom: 112px; }
+:is(.t321-hol, .t321-hol *).t321-hol-gifts { position: absolute; z-index: 0; right: 5%; bottom: 0; width: 176px; height: 92px; pointer-events: none; }
+:is(.t321-hol, .t321-hol *).t321-hol-gifts::after {
+  content: ""; position: absolute; left: 6%; right: 6%; bottom: -2px; height: 10px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(11, 35, 64, 0.16), transparent);
+}
+:is(.t321-hol, .t321-hol *).t321-hol-gift { position: absolute; bottom: 0; }
+:is(.t321-hol, .t321-hol *).t321-hol-gift svg { display: block; width: 100%; height: auto; }
+:is(.t321-hol, .t321-hol *).t321-hol-gift--a { left: 0; width: 80px; z-index: 1; }
+:is(.t321-hol, .t321-hol *).t321-hol-gift--b { left: 66px; width: 64px; z-index: 2; transform: rotate(-4deg); }
+:is(.t321-hol, .t321-hol *).t321-hol-gift--c { left: 120px; width: 50px; z-index: 1; transform: rotate(5deg); }
+/* New Year: soft fireworks in the gap between the heading and the steps
+   (clear of the text and the "Enroll now" button). */
+:is(.t321-hol, .t321-hol *).t321-hol-fireworks { position: absolute; z-index: 0; left: calc(50% - 165px); top: 26px; width: 150px; height: 170px; pointer-events: none; }
+:is(.t321-hol, .t321-hol *).t321-hol-burst {
+  position: absolute; width: var(--hol-size); height: var(--hol-size); color: var(--hol-c); opacity: 0;
+  animation: rbsHolBurst 3.8s ease-out var(--hol-d, 0s) infinite;
+}
+:is(.t321-hol, .t321-hol *).t321-hol-burst svg { display: block; width: 100%; height: 100%; }
+@keyframes rbsHolBurst {
+  0% { opacity: 0; transform: scale(0.3); }
+  14% { opacity: 0.5; }
+  60% { opacity: 0.32; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+@media (max-width: 939.98px) {
+  .t321-rbs.rbs--hol-christmas .rbs-how { padding-bottom: 84px; }
+  :is(.t321-hol, .t321-hol *).t321-hol-gifts { right: 3%; transform: scale(0.66); transform-origin: 100% 100%; }
+  :is(.t321-hol, .t321-hol *).t321-hol-fireworks { display: none; }
+}
+
+/* ── Checkout review card ─────────────────────────────────────────────── */
+:is(.t321-hol, .t321-hol *).t321-hol-review { position: absolute; z-index: 2; pointer-events: none; }
+:is(.t321-hol, .t321-hol *).t321-hol-review.t321-hol-holly { top: -16px; right: -12px; width: 54px; filter: drop-shadow(0 3px 4px rgba(11, 35, 64, 0.18)); }
+:is(.t321-hol, .t321-hol *).t321-hol-review--sparks { top: -12px; right: -8px; width: 40px; height: 40px; }
+:is(.t321-hol, .t321-hol *).t321-hol-review--sparks .t321-hol-spark:nth-child(1) { top: 0; right: 4px; }
+:is(.t321-hol, .t321-hol *).t321-hol-review--sparks .t321-hol-spark:nth-child(2) { top: 22px; right: 0; }
+
+/* ── Lower sections: faint flakes / confetti while reading ────────────── */
+:is(.t321-hol, .t321-hol *).t321-hol-page {
+  position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none;
+  opacity: 0; transition: opacity 0.8s ease; --hol-dist: 105vh;
+}
+:is(.t321-hol, .t321-hol *).t321-hol-page.is-on { opacity: 1; }
+:is(.t321-hol, .t321-hol *).t321-hol-page .t321-hol-fall { opacity: 0.4; }
+
+/* Light sections: a cool winter glow (Christmas) or warm gold (New Year). */
+.t321-rbs.rbs--hol-christmas .rbs-section--tint {
+  background: radial-gradient(780px 440px at 100% 0%, rgba(108, 184, 255, 0.14), transparent 65%),
+    radial-gradient(640px 400px at 0% 100%, rgba(200, 50, 58, 0.05), transparent 65%), var(--rbs-soft);
+}
+.t321-rbs.rbs--hol-christmas .rbs-section:not(.rbs-section--tint) {
+  background: radial-gradient(780px 440px at 100% 0%, rgba(108, 184, 255, 0.1), transparent 65%), #fff;
+}
+.t321-rbs.rbs--hol-newyear .rbs-section--tint {
+  background: radial-gradient(780px 440px at 100% 0%, rgba(243, 199, 79, 0.18), transparent 65%),
+    radial-gradient(640px 400px at 0% 100%, rgba(11, 35, 64, 0.05), transparent 65%), var(--rbs-soft);
+}
+.t321-rbs.rbs--hol-newyear .rbs-section:not(.rbs-section--tint) {
+  background: radial-gradient(780px 440px at 100% 0%, rgba(243, 199, 79, 0.12), transparent 65%), #fff;
+}
+
+/* ── Reduced motion: everything holds still (falling pieces removed) ──── */
+@media (prefers-reduced-motion: reduce) {
+  :is(.t321-hol, .t321-hol *).t321-hol-bar__shine,
+  :is(.t321-hol, .t321-hol *).t321-hol-fall,
+  :is(.t321-hol, .t321-hol *).t321-hol-page { display: none; }
+  :is(.t321-hol, .t321-hol *).t321-hol-bar__icon svg,
+  :is(.t321-hol, .t321-hol *).t321-hol-bar__title,
+  :is(.t321-hol, .t321-hol *).t321-hol-bulb,
+  :is(.t321-hol, .t321-hol *).t321-hol-spark,
+  :is(.t321-hol, .t321-hol *).t321-hol-bauble,
+  :is(.t321-hol, .t321-hol *).t321-hol-seal { animation: none; }
+  :is(.t321-hol, .t321-hol *).t321-hol-burst { animation: none; opacity: 0.3; }
+}

@@ -20,6 +20,8 @@ import { CardElement, Elements, useElements, useStripe } from "@stripe/react-str
 import CourseCertificate from "@/components/CourseCertificate";
 import { RBS_NAME_EVENT } from "./HeroCertificate";
 import FallPanelVine from "@/components/v5/fall/FallPanelVine";
+import { HolidayReviewDecor } from "./HolidayTheme";
+import type { RbsHoliday } from "@/components/holiday/holiday";
 import { RBS_PROMO_EVENT } from "./RbsFallBar";
 import { trackBeginCheckout, trackPurchase } from "@/lib/analytics";
 import type { BuyerAudience, CartCourse, CheckoutResult, EnrollQuote, InvoiceCadence } from "@/lib/enroll";
@@ -130,6 +132,8 @@ type Props = {
   review?: { text: string; name: string; role?: string };
   /** Thanksgiving look: the homepage's leafy vine on the review card. */
   fall?: boolean;
+  /** Christmas / New Year look (?event=): a small holly sprig / sparkles on the review card. */
+  holiday?: RbsHoliday | null;
 };
 
 export default function RbsCheckout(props: Props) {
@@ -154,7 +158,8 @@ function CheckoutForm({
   isRbsDefault = false,
   demo = false,
   review,
-  fall = false
+  fall = false,
+  holiday = null
 }: Props) {
   const stripe = useStripe();
   const elements = useElements();
@@ -1506,6 +1511,7 @@ function CheckoutForm({
               {/* Thanksgiving: the homepage's leafy vine over the card's top
                   edge and right side, leaves drifting past its left side. */}
               {fall && <FallPanelVine />}
+              {holiday && <HolidayReviewDecor kind={holiday} />}
               <span className="rbs-review__stars" aria-label="5 out of 5 stars">
                 ★★★★★
               </span>

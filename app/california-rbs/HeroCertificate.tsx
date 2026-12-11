@@ -12,6 +12,8 @@
 import { useEffect, useRef, useState } from "react";
 import CourseCertificate from "@/components/CourseCertificate";
 import { RbsPumpkins } from "./FallTheme";
+import { HolidayCertDecor } from "./HolidayTheme";
+import type { RbsHoliday } from "@/components/holiday/holiday";
 
 /** "Get my certificate": the checkout fills in first/last name. */
 export const RBS_NAME_EVENT = "rbs:name";
@@ -78,12 +80,17 @@ export function HeroNameBar({ withName = false }: { withName?: boolean }) {
 export default function HeroCertificate({
   courseTitle,
   showChipA,
-  fall = false
+  fall = false,
+  holiday = null,
+  holidayYear = 0
 }: {
   courseTitle: string;
   showChipA: boolean;
   /** Thanksgiving look: a pumpkin pair on the certificate's free bottom-left corner. */
   fall?: boolean;
+  /** Christmas / New Year look (?event=): baubles or a "Hello 20XX" seal, top-right. */
+  holiday?: RbsHoliday | null;
+  holidayYear?: number;
 }) {
   const [name, setName] = useState("");
   useEffect(() => {
@@ -144,6 +151,7 @@ export default function HeroCertificate({
           <i className="fas fa-download" /> Instant certificate download
         </span>
         {fall && <RbsPumpkins className="rbs-fall-patch--cert" />}
+        {holiday && <HolidayCertDecor kind={holiday} year={holidayYear} />}
       </div>
     </div>
   );
