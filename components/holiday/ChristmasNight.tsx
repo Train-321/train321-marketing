@@ -8,8 +8,8 @@
 
 import { useEffect, useState } from "react";
 import { AttachAll, ChristmasGreetingBar, ChristmasPromoBar, Gifts, SnowCap, Swag } from "@/components/v5/HomeHoliday";
-import { useLmsPromo } from "@/components/holiday/HolidayKit";
-import { HOME_HOLIDAY_PROMO, type LmsPromo } from "@/components/holiday/holiday";
+import { useLmsPromo, type LmsPromo } from "@/components/holiday/HolidayKit";
+import { HOME_HOLIDAY_PROMO } from "@/components/holiday/holiday";
 import { Bells, ChristmasScene } from "@/components/v5/christmas/ChristmasArt";
 import "./christmas-night.css";
 
@@ -19,12 +19,13 @@ import "./christmas-night.css";
  * checkout as a window event (`promoEvent`), and the checkout reports the code
  * it is using back (`promoStateEvent`). `canApply` is false when there's
  * no checkout to take a code (or it runs against the staging LMS): then, or
- * with no live code, the bar is a greeting. `known`: the live offer when the
- * server has already confirmed it, so the browser doesn't ask again.
+ * with no live code, the bar is a greeting. `arrival`: the page's own code
+ * that its checkout applies on arrival (already confirmed by the LMS); the bar
+ * then shows that one, as applied, instead of HOLIDAY20.
  */
 export function LandingChristmasBar({
   canApply,
-  known = null,
+  arrival = null,
   promoEvent,
   promoStateEvent,
   targetId,
@@ -32,16 +33,16 @@ export function LandingChristmasBar({
   dismissKey
 }: {
   canApply: boolean;
-  known?: LmsPromo | null;
+  arrival?: LmsPromo | null;
   promoEvent: string;
   promoStateEvent: string;
   targetId: string;
   ctaLabel: string;
   dismissKey: string;
 }) {
-  const asked = useLmsPromo(canApply && !known ? HOME_HOLIDAY_PROMO : "");
-  const live = canApply && known ? known : asked;
-  const [code, setCode] = useState("");
+  const asked = useLmsPromo(canApply && !arrival ? HOME_HOLIDAY_PROMO : "");
+  const live = arrival ?? asked;
+  const [code, setCode] = useState(arrival?.code ?? "");
   useEffect(() => {
     const onState = (e: Event) => setCode(String((e as CustomEvent<{ code?: string }>).detail?.code || ""));
     window.addEventListener(promoStateEvent, onState);

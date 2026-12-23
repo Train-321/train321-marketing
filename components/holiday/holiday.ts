@@ -50,20 +50,6 @@ export function rbsDefaultHoliday(now = Date.now()): RbsHoliday | null {
   return christmasIf(RBS_CHRISTMAS_ENABLED, now);
 }
 
-/** A live promo as a bar shows it: { code, offer: "20% off", rest: " every course" }. */
-export type LmsPromo = { code: string; offer: string; rest: string };
-
-/** The LMS's promo in that shape; null when it takes nothing off. */
-export function toLmsPromo(
-  p: { code: string; description: string; discountType: "percentage" | "fixed"; discount: number } | null | undefined
-): LmsPromo | null {
-  if (!p || !(Number(p.discount) > 0)) return null;
-  const offer = p.discountType === "fixed" ? `$${p.discount} off` : `${p.discount}% off`;
-  const desc = (p.description || "").trim();
-  const rest = desc && desc.toLowerCase().startsWith(offer.toLowerCase()) ? desc.slice(offer.length) : " every course";
-  return { code: p.code, offer, rest };
-}
-
 const ALIASES: Record<string, RbsHoliday> = {
   christmas: "christmas",
   xmas: "christmas",
