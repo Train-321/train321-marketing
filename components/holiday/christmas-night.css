@@ -76,24 +76,14 @@
   .t321-rbs.rbs--hol-christmas .hh-snow { --hh-dist: 1500px; }
 }
 /* "Get my certificate": the navy button melted into the night sky, so here it's
-   gold like the page's closing button, with the arrow in a navy disc. */
+   one flat gold. No ring, glow or light sweep: just a button. */
 .t321-rbs.rbs--hol-christmas .rbs-namebar--cta button {
-  gap: 14px; padding: 11px 12px 11px 28px; font-size: 1.06rem; color: #0b2340;
-  background: linear-gradient(180deg, #ffeeb4 0%, #f5d06a 48%, #e0ab42 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 0 0 5px rgba(246, 215, 127, 0.16), 0 16px 34px -12px rgba(246, 200, 95, 0.6);
-  transition: filter 0.15s, transform 0.15s, box-shadow 0.15s;
+  padding: 13px 26px; font-size: 0.98rem; color: #0b2340; background: #f3c654; box-shadow: none;
+  transition: background 0.15s, transform 0.15s;
 }
-.t321-rbs.rbs--hol-christmas .rbs-namebar--cta button i {
-  display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 36px; height: 36px; border-radius: 50%; font-size: 0.9rem; color: #f8dc8c; background: #0b2340;
-}
-.t321-rbs.rbs--hol-christmas .rbs-namebar--cta button:hover {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 0 0 7px rgba(246, 215, 127, 0.2), 0 20px 40px -12px rgba(246, 200, 95, 0.75);
-}
-.t321-rbs.rbs--hol-christmas .rbs-namebar--cta button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-@media (max-width: 479.98px) {
-  .t321-rbs.rbs--hol-christmas .rbs-namebar--cta button { justify-content: space-between; padding: 9px 10px 9px 26px; }
-}
+.t321-rbs.rbs--hol-christmas .rbs-namebar--cta button::after { content: none; }
+.t321-rbs.rbs--hol-christmas .rbs-namebar--cta button:hover { background: #f8d372; filter: none; }
+.t321-rbs.rbs--hol-christmas .rbs-namebar--cta button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* ── Greeting bar (the homepage's red present, when no code is live) ───────────── */
 .hh-pbar .hh-promo__ticket.hh-promo__ticket--cta { padding: 0; background: none; box-shadow: none; }

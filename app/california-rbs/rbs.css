@@ -125,11 +125,11 @@
 }
 .t321-rbs .rbs-hero__lede { max-width: 560px; font-size: 1.1rem; line-height: 1.6; color: var(--rbs-muted); }
 /* Price beside the way to buy: today's price, the regular one struck through. */
-.t321-rbs .rbs-hero__price { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; color: var(--rbs-muted); }
+.t321-rbs .rbs-hero__price { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; line-height: 1; color: var(--rbs-muted); }
 .t321-rbs .rbs-hero__price strong { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--rbs-navy); }
 .t321-rbs .rbs-hero__price s { font-size: 1.1rem; font-weight: 600; }
 .t321-rbs .rbs-hero__save {
-  align-self: center; padding: 4px 10px; border-radius: 999px;
+  padding: 6px 10px; border-radius: 999px;
   font-size: 0.78rem; font-weight: 700; color: #17694a; background: #e4f4ea;
 }
 .t321-rbs .rbs-hero__price-note { font-size: 0.88rem; }
