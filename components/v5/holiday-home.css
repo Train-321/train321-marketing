@@ -4,7 +4,9 @@
    is click-through and sits behind the content. */
 
 /* ── Top slot (above the site header) ─────────────────────────────────── */
-.t321-hol-topslot { position: relative; z-index: 41; }
+/* One layer under the header (40): the sign-in window and the phone menu open
+   inside the header, and their dark backdrop has to cover this bar too. */
+.t321-hol-topslot { position: relative; z-index: 39; }
 .t321-hol-topslot .t321-hol-bar p { margin: 0; }
 
 /* ── Christmas bar: midnight navy, the promo in gold and red, a red-gold line ─ */
@@ -453,6 +455,25 @@ html:has(.v5.v5--hol-christmas) .t321-chat-fab:not(.is-open) { display: none; }
 .hh-pbar .hh-promo__ticket { padding: 0.1rem 0.12rem 0.1rem 0.65rem; }
 .hh-pbar .hh-promo__btn { padding: 0.2rem 0.8rem; font-size: 0.8rem; line-height: 1.35; }
 .hh-pbar .hh-promo__code { font-size: 0.8rem; }
+/* The code as a cream gift tag: red code, a dashed tear line, then the button
+   (red to apply, green once applied). Not the greeting's plain button (--cta). */
+.hh-pbar .hh-promo__ticket:not(.hh-promo__ticket--cta) {
+  gap: 0; padding: 0.14rem 0.16rem 0.14rem 0.8rem;
+  background: linear-gradient(180deg, #fffdf6 0%, #fbeecb 100%);
+  box-shadow: inset 0 0 0 1px rgba(226, 176, 76, 0.75), 0 4px 12px -5px rgba(0, 0, 0, 0.45);
+}
+.hh-pbar .hh-promo__ticket:not(.hh-promo__ticket--cta) .hh-promo__code {
+  padding-right: 0.6rem; margin-right: 0.5rem; border-right: 1.5px dashed rgba(143, 36, 51, 0.4); color: #8a1b2b; line-height: 1.5;
+}
+.hh-pbar .hh-promo__ticket:not(.hh-promo__ticket--cta) .hh-promo__btn {
+  color: #fff; background: linear-gradient(180deg, #cc2f43 0%, #a01a2d 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.hh-pbar .hh-promo__ticket:not(.hh-promo__ticket--cta) .hh-promo__btn:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 5px 12px -5px rgba(160, 26, 45, 0.9); }
+.hh-pbar .hh-promo__ticket:not(.hh-promo__ticket--cta) .hh-promo__btn:focus-visible { outline-color: #0b2340; outline-offset: 1px; }
+.hh-pbar .hh-promo__ticket:not(.hh-promo__ticket--cta) .hh-promo__btn--done,
+.hh-pbar .hh-promo__ticket:not(.hh-promo__ticket--cta) .hh-promo__btn--done:hover {
+  background: linear-gradient(180deg, #1f8a57 0%, #13673f 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
 .hh-pbar__close {
   position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%);
   width: 22px; height: 22px; border: 0; border-radius: 50%; font-size: 0.75rem; cursor: pointer;
@@ -478,7 +499,8 @@ html:has(.v5.v5--hol-christmas) .t321-chat-fab:not(.is-open) { display: none; }
   .hh-pbar__decor-m { display: block; grid-column: 3; grid-row: 1 / span 2; width: 100%; height: auto; pointer-events: none; }
 }
 @media (max-width: 379.98px) {
-  .hh-pbar .hh-promo__ticket { padding-left: 0.5rem; }
+  .hh-pbar .hh-promo__ticket:not(.hh-promo__ticket--cta) { padding-left: 0.6rem; }
+  .hh-pbar .hh-promo__ticket:not(.hh-promo__ticket--cta) .hh-promo__code { padding-right: 0.45rem; margin-right: 0.35rem; }
   .hh-pbar .hh-promo__code, .hh-pbar .hh-promo__btn { font-size: 0.74rem; }
 }
 .hh-promo__text { display: flex; flex-direction: column; line-height: 1.2; color: #fff; flex: 1 1 12rem; }

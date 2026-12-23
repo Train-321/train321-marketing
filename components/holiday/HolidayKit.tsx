@@ -18,7 +18,7 @@
 
 import { useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { holidayFromParam, holidayTarget, homeDefaultHoliday, type RbsHoliday } from "./holiday";
+import { holidayFromParam, holidayTarget, homeDefaultHoliday, toLmsPromo, type LmsPromo, type RbsHoliday } from "./holiday";
 import "./holiday.css";
 
 export const holCss = (v: Record<string, string | number>) => v as CSSProperties;
@@ -46,7 +46,7 @@ export function useHolidayParam(forced = false): RbsHoliday | null {
  * undefined = asking / LMS unreachable, null = unknown, off or expired — so
  * a dead code is never shown.
  */
-export type LmsPromo = { code: string; offer: string; rest: string };
+export type { LmsPromo };
 
 // One request per code per page view, shared by everything that shows it
 // (the top bar and the hero line ask for the same code).
@@ -63,12 +63,7 @@ function fetchLmsPromo(code: string): Promise<LmsPromo | null> {
         const data = (await res.json()) as {
           promo: { code: string; description: string; discountType: "percentage" | "fixed"; discount: number } | null;
         };
-        if (!data.promo || !(Number(data.promo.discount) > 0)) return null;
-        const p = data.promo;
-        const offer = p.discountType === "fixed" ? `$${p.discount} off` : `${p.discount}% off`;
-        const desc = (p.description || "").trim();
-        const rest = desc && desc.toLowerCase().startsWith(offer.toLowerCase()) ? desc.slice(offer.length) : " every course";
-        return { code: p.code, offer, rest };
+        return toLmsPromo(data.promo);
       } catch {
         return null; // network error → show no offer
       }

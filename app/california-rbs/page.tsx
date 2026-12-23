@@ -9,7 +9,7 @@ import {
   type TrustLogo
 } from "@/lib/sanity";
 import { adsPost, getRbsCourses, parseCourseIds, rbsPublishableKey } from "@/lib/adsRbs";
-import type { CartCourse } from "@/lib/enroll";
+import { getPromo, type CartCourse } from "@/lib/enroll";
 import { stateFromParam, suggestAddOns } from "@/app/enrollment/addOns";
 import HeroCertificate, { HeroNameBar } from "./HeroCertificate";
 import RbsCheckout from "./RbsCheckout";
@@ -20,10 +20,18 @@ import { isRbsFall } from "./fall";
 import RbsFallBar from "./RbsFallBar";
 import { RbsHolidayBar, HolidayHowDecor } from "./HolidayTheme";
 import RbsChristmasBar from "./RbsChristmasBar";
+import { ChristmasHeroPrice, ChristmasStickyEnroll } from "./ChristmasPrice";
 import { HolidayHeroDecor, HolidayPageFlakes } from "@/components/holiday/HolidayKit";
 import { RbsChristmasPieces } from "@/components/holiday/ChristmasNight";
 import { ChristmasNightSky } from "@/components/v5/HomeHoliday";
-import { holidayFromParam, newYearFor, rbsDefaultHoliday } from "@/components/holiday/holiday";
+import {
+  HOME_HOLIDAY_PROMO,
+  holidayFromParam,
+  newYearFor,
+  rbsDefaultHoliday,
+  toLmsPromo,
+  type LmsPromo
+} from "@/components/holiday/holiday";
 import "./rbs.css";
 
 // California RBS — the ad landing page. Where visitors land after clicking a
@@ -98,10 +106,10 @@ const SAVE_BADGE_MIN = 2;
  * checkout will charge. Null when the code gives no discount or the LMS
  * doesn't answer quickly: the page then shows the list price, as before.
  */
-async function arrivalPrice(courseIds: number[], promo: string): Promise<number | null> {
+async function arrivalPrice(courseIds: number[], promo: string, wait = 2500): Promise<number | null> {
   if (!promo || !courseIds.length) return null;
   try {
-    const slow = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500));
+    const slow = new Promise<null>((resolve) => setTimeout(() => resolve(null), wait));
     const res = await Promise.race([adsPost("quote", { promo_code: promo, course_ids: courseIds }), slow]);
     if (!res || res.status >= 400 || !res.data?.success || !res.data.promo_applied) return null;
     const due = Number(res.data.due_today_monthly);
@@ -109,6 +117,16 @@ async function arrivalPrice(courseIds: number[], promo: string): Promise<number 
   } catch {
     return null;
   }
+}
+
+// How long the page waits for the LMS to confirm the Christmas offer. A local
+// LMS answers one request at a time, so local dev waits longer.
+const CHRISTMAS_WAIT = process.env.NODE_ENV === "production" ? 2500 : 9000;
+
+/** A promo as the LMS defines it now, for the bar; null if it's off or the LMS is slow. */
+async function livePromo(code: string): Promise<LmsPromo | null> {
+  const slow = new Promise<null>((resolve) => setTimeout(() => resolve(null), CHRISTMAS_WAIT));
+  return Promise.race([getPromo(code).then(toLmsPromo), slow]).catch(() => null);
 }
 
 export default async function CaliforniaRbsLanding({
@@ -141,20 +159,35 @@ export default async function CaliforniaRbsLanding({
   ]);
   // "Often added": Studio's own picks for this page, else the same as /enrollment.
   const popularIds = cms?.popularCourseIds.length ? cms.popularCourseIds : (enrollmentPage?.popularCourseIds ?? []);
+  // Thanksgiving look (no promo) until the homepage's fall end date (fall.ts).
+  const fall = isRbsFall();
+  // Christmas / New Year look — when the link asks for it (?event=christmas or
+  // ?event=newyear), and Christmas by default until Christmas Day ends (the
+  // switch is in holiday.ts). ?event=off = the plain page. Never together with
+  // the Thanksgiving look.
+  const holiday = fall ? null : sp.event === undefined ? rbsDefaultHoliday() : holidayFromParam(one(sp.event));
+  const holidayYear = newYearFor();
   // The code the checkout will try first: ?promo= in the link, else the automatic one.
-  const arrivalPromo = one(sp.promo).trim() || RBS_AUTO_PROMO;
-  const [{ picks: suggestions }, promoTotal] = await Promise.all([
+  const linkPromo = one(sp.promo).trim();
+  const arrivalPromo = linkPromo || RBS_AUTO_PROMO;
+  const courseIds = courses.map((c) => c.id);
+  // The Christmas offer (HOLIDAY20) replaces the page's own automatic promo
+  // while it's on — one offer at a time. Needs the look, a live code and a
+  // quote that takes it; otherwise (Christmas over, ?event=off, code off, LMS
+  // slow) the automatic promo works as always. A ?promo= in the link wins.
+  const askChristmas = holiday === "christmas" && !linkPromo && courses.length > 0;
+  const [{ picks: suggestions }, promoTotal, christmasPromo, christmasTotal] = await Promise.all([
     courses.length
       ? suggestAddOns(courses, popularIds, linkState).catch(() => ({
           picks: [] as CartCourse[],
           byState: false
         }))
       : { picks: [] as CartCourse[] },
-    arrivalPrice(
-      courses.map((c) => c.id),
-      arrivalPromo
-    )
+    arrivalPrice(courseIds, arrivalPromo),
+    askChristmas ? livePromo(HOME_HOLIDAY_PROMO) : null,
+    askChristmas ? arrivalPrice(courseIds, HOME_HOLIDAY_PROMO, CHRISTMAS_WAIT) : null
   ]);
+  const christmas = christmasPromo && christmasTotal !== null ? { promo: christmasPromo, total: christmasTotal } : null;
   const supportEmail = settings?.supportEmail || "info@train321.com";
   const logos: TrustLogo[] =(settings?.trustLogos || []).filter((l) => l.imageUrl).slice(0, 6);
   // A short testimonial keeps this section compact: a featured short one,
@@ -168,7 +201,7 @@ export default async function CaliforniaRbsLanding({
   const total = courses.reduce((s, c) => s + c.price, 0);
   const priceLabel = courses.length ? money(total) : null;
   // Today's price: the discounted total when the arrival code takes money off.
-  const nowTotal = promoTotal !== null && promoTotal < total ? promoTotal : total;
+  const nowTotal = !christmas && promoTotal !== null && promoTotal < total ? promoTotal : total;
   const nowLabel = courses.length ? money(nowTotal) : null;
   const saving = total - nowTotal;
   const faq = cms?.faqItems.length ? cms.faqItems : FAQ;
@@ -207,14 +240,6 @@ export default async function CaliforniaRbsLanding({
         { icon: "fas fa-laptop", t: "Train online", d: "Learn at your own pace, on your phone or computer." },
         { icon: "fas fa-award", t: "Get certified", d: "Pass the course and download your certificate." }
       ];
-  // Thanksgiving look (no promo) until the homepage's fall end date (fall.ts).
-  const fall = isRbsFall();
-  // Christmas / New Year look — when the link asks for it (?event=christmas or
-  // ?event=newyear), and Christmas by default until Christmas Day ends (the
-  // switch is in holiday.ts). ?event=off = the plain page. Never together with
-  // the Thanksgiving look.
-  const holiday = fall ? null : sp.event === undefined ? rbsDefaultHoliday() : holidayFromParam(one(sp.event));
-  const holidayYear = newYearFor();
 
   return (
     <div className={`t321-rbs${fall ? " rbs--fall" : ""}${holiday ? ` rbs--hol rbs--hol-${holiday}` : ""}`}>
@@ -224,10 +249,12 @@ export default async function CaliforniaRbsLanding({
 
       {/* Thanksgiving offer bar (live THANKSGIVING code from the LMS). */}
       {fall && <RbsFallBar />}
-      {/* Christmas: the homepage's offer bar and code (HOLIDAY20). The page's
-          own automatic code is already in the price shown; clicking "Apply
-          code" replaces it. New Year: the greeting bar. */}
-      {holiday === "christmas" && <RbsChristmasBar canApply={courses.length > 0} />}
+      {/* Christmas: the homepage's offer bar and code (HOLIDAY20), instead of
+          the page's own automatic code; a greeting when that code is the one
+          in use, so two offers never show together. New Year: the greeting bar. */}
+      {holiday === "christmas" && (
+        <RbsChristmasBar canApply={courses.length > 0 && Boolean(christmas || linkPromo)} known={christmas?.promo ?? null} />
+      )}
       {holiday === "newyear" && (
         <RbsHolidayBar
           kind={holiday}
@@ -299,7 +326,15 @@ export default async function CaliforniaRbsLanding({
                 "Complete your required Responsible Beverage Service training online with Train 321, an approved California RBS training provider."}
             </p>
             {/* The price, on the first screen, next to the way to buy. */}
-            {nowLabel && (
+            {christmas && priceLabel && (
+              <ChristmasHeroPrice
+                code={christmas.promo.code}
+                list={priceLabel}
+                now={money(christmas.total)}
+                save={total - christmas.total >= SAVE_BADGE_MIN ? `Save ${money(total - christmas.total)} online` : ""}
+              />
+            )}
+            {!christmas && nowLabel && (
               <p className="rbs-hero__price">
                 <strong>{nowLabel}</strong>
                 {saving > 0 && (
@@ -432,7 +467,7 @@ export default async function CaliforniaRbsLanding({
               prefillName={one(sp.name) || (demo ? "Guest Tester" : "")}
               demo={demo}
               prefillPromo={one(sp.promo)}
-              autoPromo={RBS_AUTO_PROMO}
+              autoPromo={christmas ? "" : RBS_AUTO_PROMO}
               stateCode={linkState}
               isRbsDefault={isRbs}
               fall={fall}
@@ -456,7 +491,11 @@ export default async function CaliforniaRbsLanding({
       </section>
 
       {/* Phones: a slim enroll bar once the hero button has scrolled away. */}
-      <StickyEnroll label={`Enroll now${nowLabel ? ` — ${nowLabel}` : ""}`} />
+      {christmas && priceLabel ? (
+        <ChristmasStickyEnroll code={christmas.promo.code} list={priceLabel} now={money(christmas.total)} />
+      ) : (
+        <StickyEnroll label={`Enroll now${nowLabel ? ` — ${nowLabel}` : ""}`} />
+      )}
       <RevealOnScroll />
       {fall && <FallPageLeaves />}
       {holiday === "christmas" && <RbsChristmasPieces />}
