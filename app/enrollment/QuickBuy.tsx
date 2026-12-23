@@ -13,6 +13,7 @@ import { US_STATES, parseStateTag } from "@/lib/states";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import CourseCertificate from "@/components/CourseCertificate";
 import type { CartCourse, EnrollQuote, CheckoutResult } from "@/lib/enroll";
+import { ENROLL_PROMO_EVENT, ENROLL_PROMO_STATE_EVENT } from "./promoEvent";
 
 const money = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
 
@@ -352,6 +353,24 @@ function QuickBuyInner({ courses, suggestions = [], prefillEmail = "", prefillNa
       cancelled = true;
     };
   }, [lines, promoCode, stageFlag]);
+  // The Christmas bar's "Apply code" (EnrollHolidayBar) puts its code in here;
+  // it is quoted and validated by the LMS exactly like a typed one.
+  useEffect(() => {
+    const onPromo = (e: Event) => {
+      const code = String((e as CustomEvent<{ code?: string }>).detail?.code || "").trim();
+      if (!code) return;
+      setPromoOpen(true);
+      setPromoInput(code);
+      setPromoError(null);
+      setPromoCode(code);
+    };
+    window.addEventListener(ENROLL_PROMO_EVENT, onPromo);
+    return () => window.removeEventListener(ENROLL_PROMO_EVENT, onPromo);
+  }, []);
+  // Tell the bar which code is on, so it doesn't say "Applied" after a Remove.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(ENROLL_PROMO_STATE_EVENT, { detail: { code: promoCode } }));
+  }, [promoCode]);
   const applyPromo = () => {
     const code = promoInput.trim();
     if (!code) return setPromoError("Enter a promo code.");

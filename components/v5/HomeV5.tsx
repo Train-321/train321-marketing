@@ -107,10 +107,10 @@ export default function HomeV5({
   // ever be live together, Halloween keeps the page exactly as it is today.
   const fallLive = useFall(forceEvent);
   const fall = !halloween && fallLive;
-  // Christmas / New Year look: ONLY with ?event=christmas or ?event=newyear
-  // (components/holiday). Never alongside Halloween or Thanksgiving, and the
-  // plain homepage (no ?event=) is untouched.
-  const holidayAsked = useHolidayParam();
+  // Christmas / New Year look: with ?event=christmas or ?event=newyear, and on
+  // "/" by default while HOME_CHRISTMAS_ENABLED is on (components/holiday/
+  // holiday.ts). Never alongside Halloween or Thanksgiving.
+  const holidayAsked = useHolidayParam(forceEvent);
   // ?event=christmas2: the daylight, American Christmas look (components/v5/christmas2).
   const c2Asked = useChristmas2();
   const c2 = !halloween && !fall && c2Asked;

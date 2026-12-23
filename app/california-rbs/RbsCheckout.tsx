@@ -22,7 +22,7 @@ import { RBS_NAME_EVENT } from "./HeroCertificate";
 import FallPanelVine from "@/components/v5/fall/FallPanelVine";
 import { HolidayReviewDecor } from "./HolidayTheme";
 import type { RbsHoliday } from "@/components/holiday/holiday";
-import { RBS_PROMO_EVENT } from "./RbsFallBar";
+import { RBS_PROMO_EVENT, RBS_PROMO_STATE_EVENT } from "./RbsFallBar";
 import { trackBeginCheckout, trackPurchase } from "@/lib/analytics";
 import type { BuyerAudience, CartCourse, CheckoutResult, EnrollQuote, InvoiceCadence } from "@/lib/enroll";
 
@@ -322,6 +322,10 @@ function CheckoutForm({
     window.addEventListener(RBS_PROMO_EVENT, onPromo);
     return () => window.removeEventListener(RBS_PROMO_EVENT, onPromo);
   }, []);
+  // Tell the bar which code is on, so it doesn't say "Applied" after a Remove.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(RBS_PROMO_STATE_EVENT, { detail: { code: promoCode } }));
+  }, [promoCode]);
   // Close the promo box (or drop an applied code) and go back to the link.
   const closePromo = () => {
     setPromoOpen(false);

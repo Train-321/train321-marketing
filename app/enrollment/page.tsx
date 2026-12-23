@@ -7,6 +7,11 @@ import { suggestAddOns, stateFromParam } from "./addOns";
 import { resolveTestTarget, withStageApi, type TestTarget } from "./stageApi";
 import CourseCertificate from "@/components/CourseCertificate";
 import QuickBuy, { DEFAULT_BENEFITS } from "./QuickBuy";
+import EnrollHolidayBar from "./EnrollHolidayBar";
+import { HolidayHeroDecor, HolidayPageFlakes } from "@/components/holiday/HolidayKit";
+import { EnrollChristmasPieces } from "@/components/holiday/ChristmasNight";
+import { ChristmasNightSky } from "@/components/v5/HomeHoliday";
+import { enrollmentDefaultHoliday, holidayFromParam, newYearFor } from "@/components/holiday/holiday";
 import "./marketing-v10.css";
 
 // v10: the email-to-checkout landing page. One link in a campaign email —
@@ -138,11 +143,23 @@ async function renderLanding(sp: SearchParams, target: TestTarget) {
     ? STAGING_TEST_PK
     : process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || STAGING_TEST_PK;
 
+  // Christmas (the homepage's night scene) / New Year look: decoration only. Prices, promo codes, the form
+  // and payment are untouched. On by default until Christmas Day ends (the
+  // switch is in components/holiday/holiday.ts); an ?event= in the link wins,
+  // so ?event=off shows the plain page.
+  const holiday = sp.event === undefined ? enrollmentDefaultHoliday() : holidayFromParam(one(sp.event));
+  const holidayYear = newYearFor();
+  const heroDecor = holiday === "christmas" ? <ChristmasNightSky /> : holiday ? <HolidayHeroDecor kind={holiday} /> : null;
+  // The state picker and partner-site steps have no checkout card to jump to.
+  const hasCheckout = courses.length > 0 || !(needsState || (group?.state && group.redirectHref));
+
   return (
-    <div className="t321-v10">
+    <div className={`t321-v10${holiday ? ` v10--hol v10--hol-${holiday}` : ""}`}>
       {/* Landing page: the site's own header/footer are swapped for a slim
           one, so the only way forward is the checkout. */}
       <style>{`.t321-mkt-header,.t321-mkt-footer{display:none !important;}`}</style>
+
+      {holiday && hasCheckout && <EnrollHolidayBar kind={holiday} year={holidayYear} canApply={courses.length > 0 && !testMode} />}
 
       <header className="v10-top">
         <div className="v10-wrap v10-top__inner">
@@ -156,6 +173,7 @@ async function renderLanding(sp: SearchParams, target: TestTarget) {
       {group && group.state && courses.length === 0 && group.redirectHref ? (
         /* The chosen state is served by a partner site — send them there. */
         <section className="v10-hero">
+          {heroDecor}
           <div className="v10-wrap v10-empty">
             <p className="v10-kicker">{group.name}</p>
             <h1 className="v10-title">Your state&rsquo;s version is on our partner site</h1>
@@ -168,6 +186,7 @@ async function renderLanding(sp: SearchParams, target: TestTarget) {
            the matching version(s) land in the cart. Plain links — no client
            state — so the rest of the page stays exactly as it is. */
         <section className="v10-hero">
+          {heroDecor}
           <div className="v10-wrap v10-empty">
             <p className="v10-kicker">{group.name}</p>
             <h1 className="v10-title">Which state do you work in?</h1>
@@ -188,6 +207,7 @@ async function renderLanding(sp: SearchParams, target: TestTarget) {
            with the title / description / button from Studio (Enrollment Page →
            "No course in link"). The strings below are the fallbacks. */
         <section className="v10-hero">
+          {heroDecor}
           <div className="v10-wrap">
             <div className="v10-hero__grid">
               <div className="v10-head">
@@ -240,6 +260,7 @@ async function renderLanding(sp: SearchParams, target: TestTarget) {
       ) : (
         <>
           <section className="v10-hero">
+            {heroDecor}
             <div className="v10-wrap">
               <QuickBuy
                 courses={courses}
@@ -276,7 +297,7 @@ async function renderLanding(sp: SearchParams, target: TestTarget) {
             </section>
           )}
 
-          <section className="v10-section">
+          <section className={`v10-section${holiday === "christmas" ? " v10-section--gifts" : ""}`}>
             <div className="v10-wrap">
               <h2 className="v10-h2">Certified today, in three steps</h2>
               <ol className="v10-steps">
@@ -334,6 +355,10 @@ async function renderLanding(sp: SearchParams, target: TestTarget) {
           </section>
         </>
       )}
+
+      {/* Faint snow lower down; off while the hero (and so the checkout) is on screen. */}
+      {holiday === "christmas" && <EnrollChristmasPieces />}
+      {holiday && <HolidayPageFlakes kind={holiday} watch=".t321-v10 .v10-hero" />}
 
       <footer className="v10-foot">
         <div className="v10-wrap v10-foot__inner">

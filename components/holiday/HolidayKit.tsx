@@ -1,8 +1,9 @@
 "use client";
 
 // Christmas / New Year look — the parts shared by the homepage (v5) and the
-// California RBS page. Shown ONLY when the link has ?event=christmas or
-// ?event=newyear (holiday.ts); without it nothing here renders. Look only:
+// California RBS page. Shown when the link has ?event=christmas or
+// ?event=newyear, and on "/" while the homepage switch is on (holiday.ts);
+// otherwise nothing here renders. Look only:
 // prices, cart, checkout and payment are untouched.
 //   - HolidayBar         greeting + live countdown; while the page's promo is
 //                        live in the LMS, the offer and the code on a ticket
@@ -17,7 +18,7 @@
 
 import { useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { holidayFromParam, holidayTarget, type RbsHoliday } from "./holiday";
+import { holidayFromParam, holidayTarget, homeDefaultHoliday, type RbsHoliday } from "./holiday";
 import "./holiday.css";
 
 export const holCss = (v: Record<string, string | number>) => v as CSSProperties;
@@ -25,12 +26,17 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /* ── Switch ─────────────────────────────────────────────────────────────── */
 
-/** ?event=christmas|newyear in the browser URL (after mount; null before). */
-export function useHolidayParam(): RbsHoliday | null {
+/**
+ * ?event=christmas|newyear in the browser URL (after mount; null before).
+ * `forced` (the homepage at "/"): with no ?event= at all, the homepage's
+ * default look (homeDefaultHoliday). Any ?event= in the link always wins.
+ */
+export function useHolidayParam(forced = false): RbsHoliday | null {
   const [kind, setKind] = useState<RbsHoliday | null>(null);
   useEffect(() => {
-    setKind(holidayFromParam(new URLSearchParams(window.location.search).get("event")));
-  }, []);
+    const raw = new URLSearchParams(window.location.search).get("event");
+    setKind(raw === null && forced ? homeDefaultHoliday() : holidayFromParam(raw));
+  }, [forced]);
   return kind;
 }
 

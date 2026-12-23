@@ -1,0 +1,82 @@
+/* The homepage's Christmas night on /enrollment and /california-rbs. Every
+   rule needs the page wrapper's .v10--hol-christmas / .rbs--hol-christmas
+   class, so the normal pages are never affected. The scene itself is styled in
+   components/v5/holiday-home.css. */
+
+/* ── /enrollment ──────────────────────────────────────────────────────────
+   Layering: the add-on dialog, toast and phone "Enroll" bar are fixed and live
+   INSIDE the hero. Never give .v10-hero, its .v10-wrap or .v10-hero__grid a
+   z-index, transform or isolation: that would trap them under other things. */
+.t321-v10.v10--hol .v10-hero { position: relative; }
+.t321-v10.v10--hol .v10-head,
+.t321-v10.v10--hol .v10-more,
+.t321-v10.v10--hol .v10-empty { position: relative; }
+.t321-v10.v10--hol-christmas .v10-hero { padding-bottom: 190px; }
+.t321-v10.v10--hol-christmas .hh-snow { --hh-dist: 1300px; }
+@media (max-width: 991.98px) {
+  /* From 992px up the card is sticky, which already does this. */
+  .t321-v10.v10--hol .v10-card { position: relative; }
+  .t321-v10.v10--hol .v10-hero { padding-top: 48px; }
+  .t321-v10.v10--hol-christmas .v10-hero { padding-bottom: 180px; }
+  .t321-v10.v10--hol-christmas .hh-snow { --hh-dist: 1900px; }
+}
+
+/* Hero text in night colours; the white checkout card keeps its own. */
+.t321-v10.v10--hol-christmas .v10-head .v10-hello,
+.t321-v10.v10--hol-christmas .v10-empty .v10-kicker { color: #f3cf6e; }
+.t321-v10.v10--hol-christmas :is(.v10-head, .v10-empty) .v10-title { color: #fff; }
+.t321-v10.v10--hol-christmas :is(.v10-head, .v10-empty) .v10-lede { color: rgba(255, 255, 255, 0.84); }
+/* The course overview is written in the LMS and can bring its own colours. */
+.t321-v10.v10--hol-christmas .v10-overview :not(a) { color: inherit !important; background: none !important; }
+.t321-v10.v10--hol-christmas .v10-overview a { color: #8fe0f3 !important; background: none !important; }
+.t321-v10.v10--hol-christmas .v10-head .v10-rating { color: rgba(255, 255, 255, 0.78); }
+.t321-v10.v10--hol-christmas .v10-head .v10-rating strong { color: #fff; }
+.t321-v10.v10--hol-christmas .v10-benefits li { color: rgba(255, 255, 255, 0.78); }
+.t321-v10.v10--hol-christmas .v10-benefits strong { color: #fff; }
+.t321-v10.v10--hol-christmas .v10-benefits i { color: #f3cf6e; }
+
+/* The tree and sleigh stand on the snowy hills, bottom-right (both pages).
+   Sized to fit under the content; bigger once the side margin has room. */
+:is(.t321-v10.v10--hol-christmas .v10-hero, .t321-rbs.rbs--hol-christmas .rbs-hero) > .hh-xscene {
+  display: block; width: 210px; right: 12px; bottom: 12px;
+}
+@media (min-width: 1560px) {
+  :is(.t321-v10.v10--hol-christmas .v10-hero, .t321-rbs.rbs--hol-christmas .rbs-hero) > .hh-xscene {
+    width: clamp(280px, 18vw, 380px); right: 24px; bottom: 14px;
+  }
+}
+@media (max-width: 479.98px) {
+  .t321-v10.v10--hol-christmas .v10-card > .hh-snowcap { height: 26px; top: -10px; }
+}
+
+/* Lower down: bells over the steps, gifts in the corner, lights on the closer. */
+.t321-v10.v10--hol-christmas .v10-section--gifts { position: relative; padding-top: 84px; padding-bottom: 92px; }
+.t321-v10.v10--hol-christmas .v10-section--gifts > .v10-wrap { position: relative; }
+.t321-v10.v10--hol-christmas .v10-section--gifts .hh-head-bells { top: -62px; width: 54px; }
+/* The end bells reach past the edge: clip them, or the page scrolls sideways. */
+.t321-v10.v10--hol-christmas .v10-closer { position: relative; overflow-x: clip; }
+
+/* ── /california-rbs ────────────────────────────────────────────────────── */
+.t321-rbs.rbs--hol-christmas .rbs-hero { padding-bottom: 180px; border-bottom-color: transparent; }
+.t321-rbs.rbs--hol-christmas .hh-snow { --hh-dist: 1100px; }
+.t321-rbs.rbs--hol-christmas .rbs-hero__title,
+.t321-rbs.rbs--hol-christmas .rbs-hero__price strong { color: #fff; }
+.t321-rbs.rbs--hol-christmas .rbs-hero__lede { color: rgba(255, 255, 255, 0.84); }
+.t321-rbs.rbs--hol-christmas .rbs-hero__price { color: rgba(255, 255, 255, 0.72); }
+.t321-rbs.rbs--hol-christmas .rbs-namebar__label { color: #fff; }
+.t321-rbs.rbs--hol-christmas .rbs-namebar__label i { color: #f3cf6e; }
+.t321-rbs.rbs--hol-christmas .rbs-hero__trust { color: rgba(255, 255, 255, 0.8); }
+.t321-rbs.rbs--hol-christmas .rbs-hero__how { color: #fff; text-decoration-color: rgba(255, 255, 255, 0.45); }
+.t321-rbs.rbs--hol-christmas .rbs-hero__trust :is(.fa-lock, .fa-bolt) { color: #f3cf6e; }
+.t321-rbs.rbs--hol-christmas .rbs-hero__cards i { color: rgba(255, 255, 255, 0.9); }
+.t321-rbs.rbs--hol-christmas .rbs-hero__proof { border-top-color: rgba(255, 255, 255, 0.2); }
+.t321-rbs.rbs--hol-christmas .rbs-hero__proof li { color: rgba(255, 255, 255, 0.9); }
+.t321-rbs.rbs--hol-christmas .rbs-hero__proof i { color: #6fdcaa; }
+@media (max-width: 939.98px) {
+  .t321-rbs.rbs--hol-christmas .hh-snow { --hh-dist: 1500px; }
+}
+
+/* ── Greeting bar (the homepage's red present, when no code is live) ───────────── */
+.hh-pbar .hh-promo__ticket.hh-promo__ticket--cta { padding: 0; background: none; box-shadow: none; }
+.hh-pbar .hh-promo__rest { margin-left: 0.4em; }
+@media (max-width: 575.98px) { .hh-pbar .hh-promo__rest { display: none; } }

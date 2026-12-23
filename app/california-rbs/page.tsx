@@ -19,8 +19,11 @@ import FallTheme, { FallPageLeaves, RbsPumpkins } from "./FallTheme";
 import { isRbsFall } from "./fall";
 import RbsFallBar from "./RbsFallBar";
 import { RbsHolidayBar, HolidayHowDecor } from "./HolidayTheme";
+import RbsChristmasBar from "./RbsChristmasBar";
 import { HolidayHeroDecor, HolidayPageFlakes } from "@/components/holiday/HolidayKit";
-import { holidayFromParam, newYearFor } from "@/components/holiday/holiday";
+import { RbsChristmasPieces } from "@/components/holiday/ChristmasNight";
+import { ChristmasNightSky } from "@/components/v5/HomeHoliday";
+import { holidayFromParam, newYearFor, rbsDefaultHoliday } from "@/components/holiday/holiday";
 import "./rbs.css";
 
 // California RBS — the ad landing page. Where visitors land after clicking a
@@ -206,10 +209,11 @@ export default async function CaliforniaRbsLanding({
       ];
   // Thanksgiving look (no promo) until the homepage's fall end date (fall.ts).
   const fall = isRbsFall();
-  // Christmas / New Year look — only when the link asks for it
-  // (?event=christmas or ?event=newyear, see holiday.ts). No ?event= = the
-  // page exactly as before. Never together with the Thanksgiving look.
-  const holiday = fall ? null : holidayFromParam(one(sp.event));
+  // Christmas / New Year look — when the link asks for it (?event=christmas or
+  // ?event=newyear), and Christmas by default until Christmas Day ends (the
+  // switch is in holiday.ts). ?event=off = the plain page. Never together with
+  // the Thanksgiving look.
+  const holiday = fall ? null : sp.event === undefined ? rbsDefaultHoliday() : holidayFromParam(one(sp.event));
   const holidayYear = newYearFor();
 
   return (
@@ -220,8 +224,11 @@ export default async function CaliforniaRbsLanding({
 
       {/* Thanksgiving offer bar (live THANKSGIVING code from the LMS). */}
       {fall && <RbsFallBar />}
-      {/* Christmas / New Year greeting bar (?event= only). */}
-      {holiday && (
+      {/* Christmas: the homepage's offer bar and code (HOLIDAY20). The page's
+          own automatic code is already in the price shown; clicking "Apply
+          code" replaces it. New Year: the greeting bar. */}
+      {holiday === "christmas" && <RbsChristmasBar canApply={courses.length > 0} />}
+      {holiday === "newyear" && (
         <RbsHolidayBar
           kind={holiday}
           year={holidayYear}
@@ -275,7 +282,9 @@ export default async function CaliforniaRbsLanding({
       <section className="rbs-hero" aria-labelledby="rbs-hero-title">
         {/* Thanksgiving decoration behind the hero (no promo); ends by itself. */}
         {fall && <FallTheme />}
-        {holiday && <HolidayHeroDecor kind={holiday} />}
+        {/* Christmas: the homepage's night scene. New Year: lights and confetti. */}
+        {holiday === "christmas" && <ChristmasNightSky />}
+        {holiday === "newyear" && <HolidayHeroDecor kind={holiday} />}
         <div className="rbs-wrap rbs-hero__grid">
           <div className="rbs-hero__copy">
             <p className="rbs-hero__eyebrow">
@@ -344,7 +353,7 @@ export default async function CaliforniaRbsLanding({
           </div>
           {/* Live certificate: their name fills in as they type, then it
               carries into the checkout (HeroCertificate.tsx). */}
-          <HeroCertificate courseTitle={heroCertTitle} showChipA={isRbs} fall={fall} holiday={holiday} holidayYear={holidayYear} />
+          <HeroCertificate courseTitle={heroCertTitle} showChipA={isRbs} fall={fall} holiday={holiday === "christmas" ? null : holiday} holidayYear={holidayYear} />
         </div>
       </section>
 
@@ -450,6 +459,7 @@ export default async function CaliforniaRbsLanding({
       <StickyEnroll label={`Enroll now${nowLabel ? ` — ${nowLabel}` : ""}`} />
       <RevealOnScroll />
       {fall && <FallPageLeaves />}
+      {holiday === "christmas" && <RbsChristmasPieces />}
       {holiday && <HolidayPageFlakes kind={holiday} watch=".t321-rbs .rbs-hero, .t321-rbs #rbs-checkout" />}
 
       {quote && (

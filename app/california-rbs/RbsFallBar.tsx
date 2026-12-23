@@ -14,6 +14,8 @@ import { Leaf } from "@/components/v5/fall/FallDecor";
 
 /** Fired with { code }: RbsCheckout applies it to its promo field. */
 export const RBS_PROMO_EVENT = "rbs:promo";
+/** Sent by the checkout whenever its code changes (detail: { code }, "" = none). */
+export const RBS_PROMO_STATE_EVENT = "rbs:promo-state";
 const DISMISS_KEY = "t321.ca-rbs.fall.dismissed";
 
 const pad = (n: number) => String(n).padStart(2, "0");

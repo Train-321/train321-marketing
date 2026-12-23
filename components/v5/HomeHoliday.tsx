@@ -1,7 +1,7 @@
 "use client";
 
-// Christmas / New Year for the v5 homepage — only with ?event=christmas or
-// ?event=newyear (HomeV5 decides). Look only: prices, cart and checkout are
+// Christmas / New Year for the v5 homepage — with ?event=christmas or
+// ?event=newyear, or by default on "/" (HomeV5 decides). Look only: prices, cart and checkout are
 // untouched; the checkout still validates any code.
 //   - HomeHolidayBar           the offer bar at the very top of the page (above
 //                              the site header). Shows the promo ONLY while the
@@ -78,7 +78,16 @@ export default function HomeHolidayBar({ kind, year }: { kind: RbsHoliday; year:
   }, []);
   if (!slot || (live === undefined && !waited)) return null;
   if (kind === "christmas" && live) {
-    return createPortal(<ChristmasPromoBar live={live} dismissKey="t321.home.holiday.dismissed" />, slot);
+    return createPortal(
+      <ChristmasPromoBar
+        live={live}
+        applied={applied}
+        onApply={() => applyPromo(live.code)}
+        targetId={EXPLORER_ID}
+        dismissKey="t321.home.holiday.dismissed"
+      />,
+      slot
+    );
   }
   return createPortal(
     <HolidayBar
@@ -201,8 +210,88 @@ function BarDecor({ className = "hh-pbar__decor" }: { className?: string }) {
   );
 }
 
-function ChristmasPromoBar({ live, dismissKey }: { live: LmsPromo; dismissKey: string }) {
-  const { promoCode, applyPromo } = useCart();
+/** The satin ribbon and bow round the Christmas bar. */
+function BarBow() {
+  return (
+    <span className="hh-pbar__wrap" aria-hidden="true">
+      <span className="hh-pbar__ribbon" />
+      <svg className="hh-pbar__bow" viewBox="0 0 40 24">
+        <path d="M20 13C14 1 2 2 5 11C7 17 15 15 20 13Z" fill="#f3cf6e" />
+        <path d="M20 13C26 1 38 2 35 11C33 17 25 15 20 13Z" fill="#d9a441" />
+        <path d="M19 13l-6 10M21 13l6 9" stroke="#e9b84a" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="20" cy="13" r="3.6" fill="#c48d26" />
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * The same red bar as a greeting: no code, just a button down to the checkout
+ * (no button while `ctaLabel` is empty). For /enrollment and /california-rbs
+ * when the promo isn't live.
+ */
+export function ChristmasGreetingBar({ ctaLabel, targetId, dismissKey }: { ctaLabel?: string; targetId: string; dismissKey: string }) {
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(dismissKey)) setDismissed(true);
+    } catch {
+      /* storage unavailable — show the bar */
+    }
+  }, [dismissKey]);
+  if (dismissed) return null;
+  return (
+    <div className="hh-pbar" role="region" aria-label="Merry Christmas">
+      <div className="hh-pbar__inner">
+        <BarBow />
+        <span className="hh-promo__deal">
+          <strong>Merry Christmas</strong>
+          <span className="hh-promo__rest">from all of us at Train 321</span>
+        </span>
+        {ctaLabel && (
+          <div className="hh-promo__ticket hh-promo__ticket--cta">
+            <button type="button" className="hh-promo__btn" onClick={() => scrollToId(targetId)}>
+              {ctaLabel}
+            </button>
+          </div>
+        )}
+        <BarDecor className="hh-pbar__decor-m" />
+      </div>
+      <BarDecor />
+      <button
+        type="button"
+        className="hh-pbar__close"
+        aria-label="Dismiss holiday message"
+        onClick={() => {
+          setDismissed(true);
+          try {
+            window.sessionStorage.setItem(dismissKey, "1");
+          } catch {
+            /* ignore */
+          }
+        }}
+      >
+        <i className="fas fa-times" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+export function ChristmasPromoBar({
+  live,
+  applied,
+  onApply,
+  targetId,
+  dismissKey
+}: {
+  live: LmsPromo;
+  applied: boolean;
+  /** Puts the code where this page's checkout reads it. */
+  onApply: () => void;
+  /** Scrolled to a moment after applying. */
+  targetId: string;
+  dismissKey: string;
+}) {
   const [burst, setBurst] = useState(0);
   const [dismissed, setDismissed] = useState(false);
   useEffect(() => {
@@ -213,19 +302,10 @@ function ChristmasPromoBar({ live, dismissKey }: { live: LmsPromo; dismissKey: s
     }
   }, [dismissKey]);
   if (dismissed) return null;
-  const applied = promoCode.toUpperCase() === live.code.toUpperCase();
   return (
     <div className="hh-pbar" role="region" aria-label="Christmas offer">
       <div className="hh-pbar__inner">
-        <span className="hh-pbar__wrap" aria-hidden="true">
-          <span className="hh-pbar__ribbon" />
-          <svg className="hh-pbar__bow" viewBox="0 0 40 24">
-            <path d="M20 13C14 1 2 2 5 11C7 17 15 15 20 13Z" fill="#f3cf6e" />
-            <path d="M20 13C26 1 38 2 35 11C33 17 25 15 20 13Z" fill="#d9a441" />
-            <path d="M19 13l-6 10M21 13l6 9" stroke="#e9b84a" strokeWidth="3" strokeLinecap="round" />
-            <circle cx="20" cy="13" r="3.6" fill="#c48d26" />
-          </svg>
-        </span>
+        <BarBow />
         <span className="hh-promo__deal">
           <strong>{live.offer}</strong>
           {live.rest}
@@ -242,10 +322,10 @@ function ChristmasPromoBar({ live, dismissKey }: { live: LmsPromo; dismissKey: s
               className="hh-promo__btn"
               aria-label={`Apply code ${live.code}`}
               onClick={() => {
-                applyPromo(live.code);
+                onApply();
                 setBurst((n) => n + 1);
-                // let the sparkles and "Applied" show for a moment, then go to the courses
-                window.setTimeout(() => scrollToId(EXPLORER_ID), 1800);
+                // let the sparkles and "Applied" show for a moment, then go to the courses / checkout
+                window.setTimeout(() => scrollToId(targetId), 1800);
               }}
             >
               Apply code
@@ -359,7 +439,7 @@ function LineFlake({ className }: { className: string }) {
  * hanging in `scallops` drapes across its box. Along each drape (a Q curve
  * with its control point in the middle) y = 6 + 88·t·(1−t).
  */
-function Swag({ scallops, className }: { scallops: number; className: string }) {
+export function Swag({ scallops, className }: { scallops: number; className: string }) {
   const gold = `hhSwagGold${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const w = 1000 / scallops;
   const d = `M0 6${Array.from({ length: scallops }, (_, i) => `Q${(i + 0.5) * w} 50 ${(i + 1) * w} 6`).join("")}`;
@@ -561,21 +641,28 @@ export function NightSleigh() {
   );
 }
 
+/** The night sky behind a hero (also on /enrollment and /california-rbs). */
+export function ChristmasNightSky() {
+  return (
+    <div className="t321-hol-home hh-hero hh-hero--night" aria-hidden="true">
+      <Stars />
+      <span className="hh-moon" />
+      <NightSleigh />
+      <LineFlake className="hh-mark hh-mark--a" />
+      <LineFlake className="hh-mark hh-mark--b" />
+      <div className="hh-snow">
+        <Flakes count={48} />
+      </div>
+      <Glints at={[[41, 24.5, 16, -0.4], [30, 50.5, 12, -1.6]]} />
+      <Hills />
+    </div>
+  );
+}
+
 export function HomeChristmasDecor() {
   return (
     <>
-      <div className="t321-hol-home hh-hero hh-hero--night" aria-hidden="true">
-        <Stars />
-        <span className="hh-moon" />
-        <NightSleigh />
-        <LineFlake className="hh-mark hh-mark--a" />
-        <LineFlake className="hh-mark hh-mark--b" />
-        <div className="hh-snow">
-          <Flakes count={48} />
-        </div>
-        <Glints at={[[41, 24.5, 16, -0.4], [30, 50.5, 12, -1.6]]} />
-        <Hills />
-      </div>
+      <ChristmasNightSky />
       {/* The same snow cap as the map card, on the search bar. */}
       {/* The tree and the sleigh of gifts on the photo's bottom-right corner. */}
       <AttachAll to=".v5--hol-christmas .v5-hero__visual">
@@ -615,7 +702,7 @@ export function HomeChristmasListDecor() {
 }
 
 /** A small stack of gifts for an empty bottom corner of a section. */
-function Gifts({ side, tones }: { side: "left" | "right"; tones: [GiftTone, GiftTone, GiftTone] }) {
+export function Gifts({ side, tones }: { side: "left" | "right"; tones: [GiftTone, GiftTone, GiftTone] }) {
   return (
     <span className={`t321-hol-home hh-gifts hh-gifts--${side}`} aria-hidden="true">
       <Gift tone={tones[0]} className="hh-gifts__gift hh-gifts__gift--md" />
