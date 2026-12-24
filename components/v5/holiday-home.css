@@ -200,6 +200,10 @@
 
 /* ── Course finder: snow cap + gold on the map card ───────────────────── */
 .t321-hol-home.hh-panel { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+/* the map's hover tooltip goes over the bells, snow and ornaments, not under them */
+.v5.v5--hol-christmas .v5-map__tip, .v5.v5--c2 .v5-map__tip { z-index: 3; }
+/* and, only while it shows, over the course cards beside it and the falling snow */
+.v5.v5--hol-christmas .v5-explorer__side:has(.v5-map__tip), .v5.v5--c2 .v5-explorer__side:has(.v5-map__tip) { z-index: 4; }
 .hh-snowcap {
   position: absolute; top: -12px; left: -4px; width: calc(100% + 8px); height: 34px; overflow: visible;
   filter: drop-shadow(0 3px 3px rgba(40, 80, 140, 0.14));
