@@ -13,7 +13,8 @@ export type RbsHoliday = "christmas" | "newyear";
 /**
  * The homepage holiday bar's promo code. Shown (with "Apply code") only while
  * this code is active and in date in LMS → Promo Codes; otherwise the bar is
- * greeting-only. The California RBS page uses its own code (RBS20).
+ * greeting-only. The California RBS page applies it by itself during Christmas,
+ * and its own code (RBS1399) when it isn't active.
  */
 export const HOME_HOLIDAY_PROMO = "HOLIDAY20";
 

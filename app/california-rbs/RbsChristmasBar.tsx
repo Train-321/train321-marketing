@@ -1,8 +1,8 @@
 "use client";
 
 // The homepage's red Christmas bar on the California RBS page, showing the
-// code this page's checkout applies by itself on arrival (RBS1399, or the
-// link's ?promo=) as already applied. If the buyer removes it in the checkout,
+// code this page's checkout applies by itself on arrival (HOLIDAY20 while it's
+// live in the LMS, else RBS1399, or the link's ?promo=) as already applied. If the buyer removes it in the checkout,
 // "Apply code" puts it back (RBS_PROMO_EVENT). With no such code it's a
 // greeting, so the page never shows a second offer next to its own.
 
