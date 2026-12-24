@@ -693,7 +693,7 @@ export function ChristmasScene({ className }: { className?: string }) {
         </radialGradient>
         <linearGradient id={id + "snow"} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#dfe9f6" />
+          <stop className="hh-xscene__snow" offset="1" stopColor="#dfe9f6" />
         </linearGradient>
       </defs>
 
@@ -701,6 +701,7 @@ export function ChristmasScene({ className }: { className?: string }) {
       <path d="M-110 304C-106 298 -92 294 -68 293C-40 291 -14 289 8 291L8 304Z" fill={u("snow")} />
       <path d="M0 304C2 292 20 286 52 286C92 283 128 284 148 290C156 294 160 298 160 304Z" fill={u("snow")} />
 
+      <g className="hh-xscene__things">
       {/* the tree: a real decorated pine (Pixabay, free under the Pixabay Content
           License) in the drawn tree's place; its star still glows */}
       <image href="/img/theme/christmas-tree.png" x="29" y="108" width="131" height="168" preserveAspectRatio="xMidYMax meet" />
@@ -718,6 +719,7 @@ export function ChristmasScene({ className }: { className?: string }) {
 
       {/* little presents on the drift */}
       {LITTLE_GIFTS.map((b, i) => <GiftBox key={i} b={b} gid={id} />)}
+      </g>
 
       {/* warm string lights draped along the snow */}
       <path

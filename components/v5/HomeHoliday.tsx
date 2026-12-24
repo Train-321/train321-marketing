@@ -150,7 +150,7 @@ export function SparkPop({ burst }: { burst: number }) {
 // The right side of the Christmas bar: warm lights swagged across, a holly
 // sprig, three little presents, a gold bell and a few sparkles.
 const BAR_SWAGS: Array<[number, number]> = [[0, 40], [40, 80], [80, 120], [120, 160], [160, 200], [200, 240], [240, 280]];
-function BarDecor({ className = "hh-pbar__decor" }: { className?: string }) {
+function BarDecor() {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const bulbs = BAR_SWAGS.flatMap(([a, b], i) => [
     { x: (a + b) / 2, y: 12.6, c: i % 2 ? "#fff6dc" : "#ffd36b" },
@@ -165,7 +165,7 @@ function BarDecor({ className = "hh-pbar__decor" }: { className?: string }) {
     </g>
   );
   return (
-    <svg className={className} viewBox="0 0 280 48" aria-hidden="true">
+    <svg className="hh-pbar__decor" viewBox="0 0 280 48" aria-hidden="true">
       <defs>
         <radialGradient id={id + "g"}>
           <stop offset="0" stopColor="#fff1c4" />
@@ -255,7 +255,6 @@ export function ChristmasGreetingBar({ ctaLabel, targetId, dismissKey }: { ctaLa
             </button>
           </div>
         )}
-        <BarDecor className="hh-pbar__decor-m" />
       </div>
       <BarDecor />
       <button
@@ -333,8 +332,6 @@ export function ChristmasPromoBar({
           )}
           <SparkPop burst={burst} />
         </div>
-        {/* phones: the same lights and presents, in the bar's own layout */}
-        <BarDecor className="hh-pbar__decor-m" />
       </div>
       <BarDecor />
       <button
@@ -664,8 +661,9 @@ export function HomeChristmasDecor() {
     <>
       <ChristmasNightSky />
       {/* The same snow cap as the map card, on the search bar. */}
-      {/* The tree and the sleigh of gifts on the photo's bottom-right corner. */}
-      <AttachAll to=".v5--hol-christmas .v5-hero__visual">
+      {/* The tree and the sleigh of gifts, standing on the hero's white snow by
+          the photo's bottom-right corner. */}
+      <AttachAll to=".v5--hol-christmas .v5-hero">
         <ChristmasScene className="t321-hol-home hh-xscene" />
       </AttachAll>
     </>

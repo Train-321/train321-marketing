@@ -114,26 +114,31 @@ async function christmasPromoLive(): Promise<PromoInfo | null> {
 }
 
 /** The LMS's own promo sum (EnrollQuoteController::applyPromoDiscount), for when its quote is late. */
-function priceWith(promo: PromoInfo, total: number): number {
-  const off = promo.discountType === "fixed" ? Math.min(total, promo.discount) : (total * Math.min(100, promo.discount)) / 100;
-  return Math.round((total - off) * 100) / 100;
+function priceWith(promo: PromoInfo, total: number): ArrivalPrice {
+  const percent = promo.discountType === "percentage" ? Math.min(100, promo.discount) : 0;
+  const off = percent ? (total * percent) / 100 : Math.min(total, promo.discount);
+  return { due: Math.round((total - off) * 100) / 100, percent };
 }
 
 /**
  * What these courses cost with the code the checkout applies on arrival —
  * the LMS's own quote, so the hero and the phone bar show the price the
- * checkout will charge. Null when the LMS doesn't answer quickly, "declined"
- * when it says the code isn't active: the page then shows the list price.
+ * checkout will charge, and the code's percentage (0 for a fixed amount). Null
+ * when the LMS doesn't answer quickly, "declined" when it says the code isn't
+ * active: the page then shows the list price.
  */
-async function arrivalPrice(courseIds: number[], promo: string): Promise<number | "declined" | null> {
+type ArrivalPrice = { due: number; percent: number };
+async function arrivalPrice(courseIds: number[], promo: string): Promise<ArrivalPrice | "declined" | null> {
   if (!promo || !courseIds.length) return null;
   try {
     const slow = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500));
     const res = await Promise.race([adsPost("quote", { promo_code: promo, course_ids: courseIds }), slow]);
     if (!res || res.status >= 400 || !res.data?.success) return null;
-    if (!res.data.promo_applied) return "declined";
+    const applied = res.data.promo_applied as { discount_type?: string; discount?: number | string } | null;
+    if (!applied) return "declined";
     const due = Number(res.data.due_today_monthly);
-    return Number.isFinite(due) && due > 0 ? due : null;
+    if (!Number.isFinite(due) || due <= 0) return null;
+    return { due, percent: applied.discount_type === "percentage" ? Number(applied.discount) || 0 : 0 };
   } catch {
     return null;
   }
@@ -200,7 +205,7 @@ export default async function CaliforniaRbsLanding({
   ]);
   // "Often added": Studio's own picks for this page, else the same as /enrollment.
   const popularIds = cms?.popularCourseIds.length ? cms.popularCourseIds : (enrollmentPage?.popularCourseIds ?? []);
-  const [{ picks: suggestions }, { promo: arrivalPromo, price: promoTotal }] = await Promise.all([
+  const [{ picks: suggestions }, { promo: arrivalPromo, price: arrival }] = await Promise.all([
     courses.length
       ? suggestAddOns(courses, popularIds, linkState).catch(() => ({
           picks: [] as CartCourse[],
@@ -222,9 +227,11 @@ export default async function CaliforniaRbsLanding({
   const total = courses.reduce((s, c) => s + c.price, 0);
   const priceLabel = courses.length ? money(total) : null;
   // Today's price: the discounted total when the arrival code takes money off.
-  const nowTotal = promoTotal !== null && promoTotal < total ? promoTotal : total;
+  const nowTotal = arrival && arrival.due < total ? arrival.due : total;
   const nowLabel = courses.length ? money(nowTotal) : null;
   const saving = total - nowTotal;
+  // The bar names the offer the way the code is set up: "20% off", or "$3.01 off".
+  const offerLabel = arrival?.percent ? `${arrival.percent}% off` : `${money(saving)} off`;
   const faq = cms?.faqItems.length ? cms.faqItems : FAQ;
 
   // The normal ad link (no ?ids=) sells California RBS; its copy uses the
@@ -275,7 +282,7 @@ export default async function CaliforniaRbsLanding({
           applied. New Year: the greeting bar. */}
       {holiday === "christmas" && (
         <RbsChristmasBar
-          promo={saving > 0 ? { code: arrivalPromo.toUpperCase(), offer: `${money(saving)} off`, rest: " your training" } : null}
+          promo={saving > 0 ? { code: arrivalPromo.toUpperCase(), offer: offerLabel, rest: " your training" } : null}
         />
       )}
       {holiday === "newyear" && (
