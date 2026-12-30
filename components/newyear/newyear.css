@@ -1,0 +1,336 @@
+/* New Year look: a New York night with gold fireworks, and white & gold ribbons
+   on the light sections. Loaded with its components (components/newyear).
+   Every rule needs one of the theme's own .ny-* elements or the page wrapper's
+   .v5--ny / .v10--ny / .rbs--ny class, which exist only with ?event=newyear —
+   so the normal pages, and the Christmas look, are never affected.
+   Photos: public/img/newyear. */
+
+.v5--ny, .v10--ny, .rbs--ny, .ny-bar { --ny-gold: #f3dca6; --ny-night: #040a18; }
+
+/* ── Offer bar ──────────────────────────────────────────────────────────── */
+.ny-bar {
+  position: relative; overflow: hidden; isolation: isolate; color: #fff;
+  background: linear-gradient(90deg, #071328 0%, #0a1a36 50%, #050d1c 100%);
+  padding: 0.28rem 3rem 0.28rem max(24px, calc((100% - var(--ny-wrap, 1240px)) / 2 + var(--ny-pad, 24px)));
+}
+.v10--ny > .ny-bar { --ny-wrap: 1140px; --ny-pad: 32px; }
+.rbs--ny > .ny-bar { --ny-wrap: 1140px; --ny-pad: 20px; }
+.ny-bar__in { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.95rem; min-height: 32px; }
+.ny-bar__hi {
+  padding-right: 0.95rem; border-right: 1px solid rgba(255, 255, 255, 0.2);
+  font-family: var(--font-fraunces), Georgia, serif; font-size: 1.04rem; font-weight: 500; line-height: 1.2; color: var(--ny-gold); white-space: nowrap;
+}
+.ny-bar__deal { font-size: 0.9rem; color: rgba(255, 255, 255, 0.9); }
+.ny-bar__deal strong { color: #fff; font-weight: 800; }
+.ny-tag { position: relative; display: inline-flex; align-items: center; padding: 0.14rem 0.16rem 0.14rem 0.8rem; border-radius: 999px; background: #fff; }
+.ny-tag__code {
+  padding-right: 0.6rem; margin-right: 0.5rem; border-right: 1.5px dashed rgba(11, 31, 51, 0.3);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.1em; line-height: 1.5; color: #0b1f33;
+}
+.ny-tag__btn, .ny-bar__cta {
+  position: relative; border: 0; border-radius: 999px; padding: 0.2rem 0.85rem;
+  font: inherit; font-size: 0.8rem; font-weight: 700; line-height: 1.35; white-space: nowrap; cursor: pointer; transition: background 0.2s;
+}
+.ny-tag__btn { color: #fff; background: #0b1f33; }
+.ny-tag__btn:hover { background: #17395c; }
+.ny-tag__btn.is-done { background: #13673f; cursor: default; }
+.ny-bar__cta { color: #0b1f33; background: #fff; }
+.ny-bar__cta:hover { background: var(--ny-gold); }
+:is(.ny-tag__btn, .ny-bar__cta, .ny-bar__x):focus-visible { outline: 2px solid var(--ny-gold); outline-offset: 2px; }
+.ny-bar__art { position: absolute; inset: 0 max(3.6rem, calc((100% - 1240px) / 2 + 40px)) 0 auto; width: 340px; pointer-events: none; }
+.ny-bar__art img { position: absolute; top: 50%; left: 150px; width: 64px; height: 64px; animation: nyTiny 5.2s cubic-bezier(0.16, 1, 0.3, 1) infinite both; }
+.ny-bar__art img + img { left: 262px; width: 76px; height: 76px; animation-delay: -1.3s; }
+.ny-bar__city { display: none; }
+.ny-bar__x {
+  position: absolute; z-index: 2; right: 0.75rem; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
+  font-size: 0.75rem; line-height: 1; cursor: pointer; color: rgba(255, 255, 255, 0.85); background: rgba(255, 255, 255, 0.12);
+}
+.ny-bar__x:hover { background: rgba(255, 255, 255, 0.24); }
+@keyframes nyTiny {
+  0% { transform: translateY(-50%) scale(0.1); opacity: 0; }
+  8% { opacity: 1; }
+  40% { transform: translateY(-50%) scale(1); opacity: 1; }
+  80%, 100% { transform: translateY(-46%) scale(1.06); opacity: 0; }
+}
+
+.ny-pop { position: absolute; z-index: 5; left: 70%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.ny-pop i { position: absolute; width: 5px; height: 5px; margin: -2.5px; border-radius: 1px; background: var(--c); animation: nyPop 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes nyPop { to { transform: translate(var(--x), var(--y)) rotate(220deg); opacity: 0; } }
+
+@media (max-width: 1199.98px) { .ny-bar__art { width: 210px; } .ny-bar__art img { left: 20px; } .ny-bar__art img + img { left: 132px; } }
+/* Phones and tablets: the hero's night in miniature, in the bar's free right end. */
+@media (max-width: 991.98px) {
+  .ny-bar__art { inset: 0 0 0 auto; width: 190px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%); mask-image: linear-gradient(90deg, transparent, #000 34%); }
+  .ny-bar__art img { left: 44px; top: 42%; width: 50px; height: 50px; }
+  .ny-bar__art img + img { left: 96px; top: 34%; width: 62px; height: 62px; }
+  .ny-bar__city {
+    --c: 190px; display: block; position: absolute; right: 0; bottom: calc(var(--c) * -0.1); width: var(--c); height: calc(var(--c) * 0.3564);
+    background: url("/img/newyear/skyline.webp") center / 100% 100% no-repeat; mix-blend-mode: screen; filter: sepia(0.55) saturate(1.7) brightness(1.15);
+  }
+}
+@media (min-width: 576px) and (max-width: 719.98px) { .ny-bar__art { display: none; } }
+@media (max-width: 575.98px) {
+  .ny-bar { padding: 0.42rem 2.4rem 0.42rem var(--ny-pad, 24px); }
+  .v10--ny > .ny-bar { --ny-pad: 16px; }
+  .ny-bar__in { flex-wrap: wrap; gap: 0.28rem 0.6rem; }
+  .ny-bar:not(.ny-bar--greeting) .ny-bar__hi, .ny-bar--greeting .ny-bar__deal { display: none; }
+  .ny-bar--greeting .ny-bar__hi { flex: 1; border: 0; }
+  /* As tall as the offer that replaces it, so the page doesn't move. */
+  .ny-bar--greeting .ny-bar__in { min-height: 2.8rem; }
+  .ny-bar__deal { flex: 1 0 100%; font-size: 0.88rem; line-height: 1.2; }
+  .ny-tag { padding: 0.1rem 0.12rem 0.1rem 0.6rem; }
+  .ny-tag__code { font-size: 0.7rem; padding-right: 0.45rem; margin-right: 0.35rem; }
+  .ny-tag__btn { font-size: 0.7rem; padding: 0.14rem 0.62rem; }
+  .ny-tag__btn::after { content: ""; position: absolute; inset: -8px -6px; }
+}
+
+/* ── Night scene ────────────────────────────────────────────────────────────
+   --cw = the skyline photo's width, --wl = height of the strip of water,
+   --tx = the tall tower's x. The picture's waterline sits on --wl. */
+.ny-scene {
+  --wl: 40px; --cw: 720px; --tx: calc((100% - min(100%, 1240px)) / 2 - 140px + var(--cw) * 0.461);
+  position: absolute; z-index: 0; inset: 0; overflow: hidden; pointer-events: none; isolation: isolate;
+  background:
+    radial-gradient(58% 60% at 12% 0%, rgba(30, 78, 152, 0.42), transparent 72%),
+    radial-gradient(46% 50% at 92% 6%, rgba(24, 62, 128, 0.34), transparent 74%),
+    linear-gradient(180deg, #050d1f 0%, #06122a 55%, #04101f 100%);
+}
+.ny-city { position: absolute; width: var(--cw); left: calc(var(--tx) - var(--cw) * 0.461); bottom: calc(var(--wl) - var(--cw) * 0.1228); }
+.ny-city--wide { bottom: calc(var(--wl) - var(--cw) * 0.0881); }
+.ny-city img { display: block; max-width: none; width: calc(var(--ny-len) * 100%); height: auto; opacity: 0; transition: opacity 0.9s; }
+.is-lit .ny-city img { opacity: 0.88; }
+/* The far shore: the photo's own distant lights and bridge, on to the page's edge. */
+.ny-shore {
+  position: absolute; left: calc(var(--ny-len) * 100%); top: 0; bottom: 0; width: 100vw; opacity: 0; transition: opacity 0.9s;
+  background: url("/img/newyear/shore.webp") 0 0 / calc(var(--cw) * 0.366) auto repeat-x;
+}
+.is-lit .ny-shore { opacity: 0.88; }
+.ny-warm { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--wl) + 150px); background: radial-gradient(44% 58% at var(--tx) calc(100% - var(--wl)), rgba(255, 192, 112, 0.2), transparent 74%); }
+.ny-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Yacht: in the open water between the skyline and the chat button. */
+.ny-yacht {
+  --yw: max(calc(var(--cw) * 0.29), 142px);
+  position: absolute; width: var(--yw); left: calc(82% - 118px - var(--yw) / 2); bottom: calc(var(--wl) * 0.78 - var(--yw) * 0.213);
+  opacity: 0; transition: opacity 1.2s; animation: nySail 52s ease-in-out infinite alternate;
+}
+.is-lit .ny-yacht { opacity: 1; }
+.ny-yacht img { display: block; width: 100%; height: auto; transform-origin: 50% 78%; animation: nyBob 6.5s ease-in-out infinite alternate; }
+@keyframes nySail { from { transform: translateX(24px); } to { transform: translateX(-24px); } }
+@keyframes nyBob { from { transform: translateY(-1px) rotate(-0.45deg); } to { transform: translateY(1.5px) rotate(0.45deg); } }
+
+/* Fireworks (engine.ts) */
+.ny-fx { position: absolute; inset: 0; pointer-events: none; }
+.ny-boom { position: absolute; width: 0; height: 0; }
+.ny-boom img { position: absolute; left: 0; top: 0; max-width: none; width: var(--s); height: var(--s); margin: calc(var(--s) * -0.5) 0 0 calc(var(--s) * -0.5); opacity: 0; will-change: transform, opacity; }
+.ny-boom i { position: absolute; width: calc(var(--s) * 0.7); height: calc(var(--s) * 0.7); margin: calc(var(--s) * -0.35); border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgba(255, 236, 190, 0.95), rgba(255, 196, 104, 0.3) 34%, transparent); }
+.ny-trail { position: absolute; width: 2px; height: 84px; margin-left: -1px; border-radius: 2px; opacity: 0; background: linear-gradient(180deg, #fff2cf, rgba(255, 200, 110, 0.5) 30%, transparent); }
+.ny-shine { position: absolute; bottom: 0; height: var(--wl); opacity: 0; background: radial-gradient(50% 100% at 50% 0%, rgba(255, 206, 120, 0.42), transparent 80%); }
+.ny-fx--band { z-index: -1; opacity: 0.72; }
+
+@media (max-width: 991.98px) { .ny-scene { --wl: 64px; --cw: 560px; --tx: calc(50% - var(--cw) * 0.039); } }
+
+/* ── Ribbons ────────────────────────────────────────────────────────────── */
+.ny-ribs { position: absolute; z-index: -1; inset: 0 0 auto; height: 340px; overflow: hidden; pointer-events: none; mix-blend-mode: multiply; }
+.ny-rib {
+  position: absolute; top: 0; filter: brightness(1.05) contrast(1.12); opacity: 0; transform: translateY(-46px);
+  transition: transform 1.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.9s;
+  -webkit-mask-image: var(--m); -webkit-mask-composite: source-in; mask-image: var(--m); mask-composite: intersect;
+}
+.ny-rib--l {
+  left: 0; width: 204px; height: 300px; background: url("/img/newyear/ribbon-left.webp") left top / 204px auto no-repeat;
+  --m: linear-gradient(90deg, #000 150px, transparent 203px), linear-gradient(180deg, #000 274px, transparent 292px);
+}
+.ny-rib--r {
+  right: 0; width: 180px; height: 335px; background: url("/img/newyear/ribbon-right.webp") right top / 180px auto no-repeat; transition-delay: 0.12s;
+  --m: linear-gradient(270deg, #000 118px, transparent 179px), linear-gradient(180deg, #000 300px, transparent 330px);
+}
+.ny-ribs.is-in .ny-rib { opacity: 1; transform: none; }
+.ny-ribs--phone { display: none; }
+@media (min-width: 992px) and (max-width: 1199.98px) { .ny-rib--l { left: -84px; } .ny-rib--r { right: -70px; } }
+@media (max-width: 991.98px) {
+  .ny-ribs { height: 122px; }
+  .ny-ribs--phone { display: block; }
+  .ny-rib { height: 122px; }
+  .ny-rib--l { left: -6px; width: 121px; background-size: 121px auto; --m: linear-gradient(90deg, #000 96px, transparent 120px), linear-gradient(180deg, #000 78%, transparent 97%); }
+  .ny-rib--r { width: 82px; background-size: 107px auto; --m: linear-gradient(270deg, #000 62px, transparent 81px), linear-gradient(180deg, #000 78%, transparent 97%); }
+}
+
+/* ── Homepage: hero ─────────────────────────────────────────────────────── */
+.v5.v5--ny .v5-hero { background: var(--ny-night); padding-bottom: 214px; }
+.v5--ny :is(.v5-hero__bg, .v5-final__bg) { display: none; }
+/* "Happy New Year 2027": written in, then 2026 rolls over to 2027 with a firework. */
+.v5--ny .ny-hi {
+  --roll: 1.9s; position: relative; z-index: 0; display: flex; align-items: baseline; gap: 0.16em; width: max-content; max-width: 100%;
+  margin: 0 0 0.35rem -0.05em; font-size: clamp(1.85rem, 9.4vw, 2.7rem); line-height: 0.96; white-space: nowrap;
+}
+.v5--ny :is(.v5-seg, .v5-hero .v5-h1) { position: relative; z-index: 1; }
+.ny-hi__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ny-foil {
+  color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(100deg, #e9c678 0%, #f6e2ae 24%, #dcae55 40%, #fffaf0 50%, #dcae55 60%, #f6e2ae 76%, #e9c678 100%);
+  background-size: 260% 100%; background-position: 100% 0; animation: nyFoil 9s ease-in-out 3.2s infinite;
+}
+.ny-hi__words {
+  padding: 0.12em 0.1em 0.12em 0.05em; margin: -0.12em 0; -webkit-text-stroke: 0.35px rgba(243, 214, 146, 0.75);
+  -webkit-mask-image: linear-gradient(100deg, #000 46%, transparent 54%); mask-image: linear-gradient(100deg, #000 46%, transparent 54%);
+  -webkit-mask-size: 230% 100%; mask-size: 230% 100%;
+  animation: nyWrite 1.5s cubic-bezier(0.45, 0.05, 0.4, 1) 0.25s both, nyFoil 9s ease-in-out 3.2s infinite;
+}
+.ny-hi__year { position: relative; display: inline-flex; font-family: var(--font-fraunces), Georgia, serif; font-size: 0.8em; font-weight: 600; line-height: 1.2; animation: nyUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.9s both; }
+.ny-hi__digit { display: block; height: 1.2em; }
+.ny-hi__digit.is-rolling { overflow: hidden; }
+.ny-hi__digit > span { display: block; height: 1.2em; }
+.ny-hi__digit.is-rolling > span { animation: nyRoll 0.85s cubic-bezier(0.6, 0, 0.15, 1) var(--roll) both, nyFoil 9s ease-in-out 3.2s infinite; }
+/* The firework: from the last digit, up and to the right, clear of the headline. */
+.ny-hi__year img {
+  position: absolute; z-index: -1; left: 100%; top: 0.25em; max-width: none; width: 4.6em; height: 4.6em; margin: -2.3em 0 0 -2.05em;
+  pointer-events: none; animation: nyMoment 3s cubic-bezier(0.14, 0.8, 0.25, 1) calc(var(--roll) + 0.45s) both;
+}
+@keyframes nyWrite { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes nyFoil { 0%, 70% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+@keyframes nyRoll { from { transform: none; } to { transform: translateY(-100%); } }
+@keyframes nyMoment {
+  0% { transform: scale(0.05); opacity: 0; }
+  6% { opacity: 1; }
+  45% { transform: scale(1); opacity: 1; }
+  100% { transform: translateY(8px) scale(1.06); opacity: 0; }
+}
+@keyframes nyUp { from { transform: translateY(10px); opacity: 0; } }
+.v5.v5--ny .v5-hero .v5-h1 { color: #fff; }
+.v5.v5--ny :is(.v5-hero .v5-h1, .v5-final) em { background: none; -webkit-text-fill-color: var(--ny-gold); color: var(--ny-gold); }
+.v5.v5--ny .v5-hero .v5-hero__eyebrow { display: none; }
+.v5.v5--ny .v5-hero .v5-hero__lede { color: rgba(232, 240, 252, 0.92); }
+.v5.v5--ny .v5-hero .v5-seg { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+.v5.v5--ny .v5-hero .v5-seg__btn { color: rgba(255, 255, 255, 0.9); }
+.v5.v5--ny .v5-hero .v5-seg__btn.is-on { color: #0b1f33; }
+.v5.v5--ny .v5-hero :is(.v5-hero__proof, .v5-hero__geo) strong { color: #fff; }
+.v5.v5--ny .v5-hero .v5-hero__proof-icon { color: var(--ny-gold); }
+.v5.v5--ny .v5-hero .v5-hero__proof li + li::before { background: rgba(255, 255, 255, 0.25); }
+.v5.v5--ny .v5-hero .v5-hero__geo { color: rgba(228, 238, 252, 0.88); }
+.v5.v5--ny .v5-hero .v5-hero__geo .v5-link { color: #8fe3f7; }
+.v5.v5--ny .v5-hero .v5-spot__stage { box-shadow: 0 34px 70px -30px rgba(0, 0, 0, 0.9); }
+
+/* Desktop: the whole hero, skyline included, fits the first view. --ny-top is
+   where the hero starts (HomeNewYearHero), --k the room left over: the text,
+   gaps and skyline all shrink or grow with it. */
+@media (min-width: 992px) {
+  .v5.v5--ny .v5-hero {
+    --fit: calc(100svh - var(--ny-top, 149px)); --geo: 0px; --row: 0px; --k: calc(var(--fit) - var(--geo) - var(--row) - 585px);
+    --cw: clamp(400px, min(622px + var(--k) * 1.35, 622px + var(--k) * 2.3), 820px); --wl: clamp(18px, 24px + var(--k) * 0.09, 40px);
+    min-height: min(var(--fit), 880px); padding-top: clamp(16px, 22px + var(--k) * 0.16, 52px); padding-bottom: calc(var(--cw) * 0.212 + var(--wl) + 5px);
+  }
+  /* The "Welcome back" line, and the two-row search bar, need more room. */
+  .v5.v5--ny .v5-hero:has(.v5-hero__geo) { --geo: 34px; }
+  .v5--ny .ny-scene--home { --cw: inherit; --wl: inherit; }
+  .v5.v5--ny .v5-hero .v5-seg { margin-bottom: clamp(9px, 14px + var(--k) * 0.06, 24px); }
+  .v5.v5--ny .v5-hero .ny-hi { font-size: clamp(2.2rem, 2.5rem + var(--k) * 0.045, 3.1rem); margin-bottom: clamp(0px, 2px + var(--k) * 0.03, 8px); }
+  .v5.v5--ny .v5-hero .v5-h1 { font-size: clamp(2.8rem, 3.5rem + var(--k) * 0.066, 4.2rem); }
+  .v5.v5--ny .v5-hero .v5-hero__lede { margin-top: clamp(8px, 12px + var(--k) * 0.05, 20px); line-height: 1.5; }
+  .v5.v5--ny .v5-hero .v5-finderbar { margin-top: clamp(12px, 16px + var(--k) * 0.07, 28px); }
+  .v5.v5--ny .v5-hero .v5-hero__proof { margin-top: clamp(10px, 14px + var(--k) * 0.06, 24px); }
+  .v5.v5--ny .v5-hero .v5-spot__stage { height: min(clamp(420px, 56vh, 540px), max(300px, var(--fit) * 0.62)); }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) { .v5.v5--ny .v5-hero { --row: 72px; --cw: clamp(400px, min(622px + var(--k) * 1.35, 622px + var(--k) * 2.3), 680px); } }
+@media (min-width: 1200px) and (max-width: 1399.98px) { .v5.v5--ny .v5-hero { --row: 46px; } }
+@media (max-width: 991.98px) { .v5.v5--ny :is(.v5-hero, .v5-final) { padding-bottom: 236px; } }
+
+/* ── Homepage: course finder ────────────────────────────────────────────── */
+.v5.v5--ny :is(.v5-pillars-sec, .v5-how) { position: relative; isolation: isolate; overflow: hidden; }
+.v5.v5--ny .v5-explorer { position: relative; isolation: isolate; }
+.v5.v5--ny .v5-explorer__side { z-index: 3; }
+@media (max-width: 991.98px) {
+  .v5.v5--ny .v5-explorer__side { position: relative; }
+  .v5.v5--ny :is(.v5-explorer, .v5-pillars-sec, .v5-how) { padding-top: 84px; }
+}
+.ny-defs { position: absolute; }
+/* The gold year on the card's top edge: under the state's label, never over it. */
+.ny-year { position: absolute; z-index: 1; width: 196px; top: -40px; left: 50%; margin-left: -98px; pointer-events: none; filter: drop-shadow(0 10px 12px rgba(11, 31, 51, 0.22)); }
+.ny-year img { display: block; width: 100%; height: auto; transform-origin: 50% 50%; animation: nyFloat 6s ease-in-out infinite alternate; }
+@keyframes nyFloat { from { transform: translateY(8px) rotate(-1.8deg); } to { transform: translateY(-8px) rotate(1.8deg); } }
+@media (max-width: 991.98px) { .ny-year { width: 146px; margin-left: -64px; top: -44px; } }
+.v5.v5--ny .v5-map__tip { z-index: 6; background: #fff; color: #0b1f33; }
+.v5.v5--ny .v5-map__tip span { color: #4b5b6b; }
+.v5.v5--ny .v5-statepanel__map {
+  position: relative; padding-top: 46px;
+  background: radial-gradient(80% 60% at 80% 0%, rgba(44, 104, 190, 0.55), transparent 72%), linear-gradient(180deg, #07152f, #0d2447);
+}
+.v5.v5--ny .v5-map__state { fill: #29456f; stroke: #0b1d3b; stroke-width: 1.5; }
+.v5.v5--ny .v5-map__state.has-specific { fill: url(#nyStates); fill-opacity: 1; }
+.v5.v5--ny [data-ny-dark] .v5-map__state.has-specific { fill-opacity: 0; }
+.v5.v5--ny .v5-map__state.is-hover { fill: #fff; }
+.v5.v5--ny .v5-map__state.is-selected { fill: #fff; stroke: #6fdcf3; stroke-width: 2.4; }
+.v5.v5--ny .v5-statepanel__legend { color: rgba(228, 238, 252, 0.86); }
+.v5.v5--ny .v5-statepanel__swatch--specific { background: #4fcdea; border-color: #a5ecfb; }
+/* A small firework on a course's picture on hover. */
+@media (hover: hover) {
+  .v5--ny .v5-course__media::after { content: ""; position: absolute; right: -14px; top: -30px; width: 170px; height: 170px; pointer-events: none; opacity: 0; transform: scale(0.08); }
+  .v5--ny .v5-course:hover .v5-course__media::after { background: url("/img/newyear/firework-1.webp") center / contain no-repeat; animation: nyCard 2.2s cubic-bezier(0.14, 0.8, 0.25, 1) both; }
+}
+@keyframes nyCard { 8% { opacity: 1; } 45% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(8px) scale(1.05); } }
+
+/* ── Homepage: numbers band and closing ─────────────────────────────────── */
+.v5.v5--ny .v5-stats { position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(800px 420px at 84% 0%, rgba(38, 96, 178, 0.4), transparent 66%), linear-gradient(180deg, #050d1f, #0a1b38); }
+.v5.v5--ny .v5-stats .v5-stats__item dd { color: #fff; }
+.v5.v5--ny .v5-final { background: var(--ny-night); }
+@media (min-width: 992px) {
+  .v5.v5--ny .v5-final { padding-bottom: 250px; }
+  .ny-scene--final { --wl: 46px; --cw: 900px; --tx: calc(50% - var(--cw) * 0.039); }
+}
+.v5--ny .v5-final > :not(.ny-scene) { position: relative; z-index: 1; }
+
+/* ── /enrollment ────────────────────────────────────────────────────────────
+   Layering: the add-on dialog, toast and phone "Enroll" bar are fixed and live
+   INSIDE the hero. Never give .v10-hero, its .v10-wrap or .v10-hero__grid a
+   z-index, transform or isolation: that would trap them under other things. */
+.t321-v10.v10--ny .v10-hero { position: relative; padding-bottom: 222px; background: var(--ny-night); }
+.t321-v10.v10--ny :is(.v10-head, .v10-more, .v10-empty) { position: relative; }
+@media (max-width: 991.98px) {
+  /* From 992px up the card is sticky, which already does this. */
+  .t321-v10.v10--ny .v10-card { position: relative; }
+  .t321-v10.v10--ny .v10-hero { padding-top: 40px; padding-bottom: 232px; }
+}
+.t321-v10.v10--ny :is(.v10-head .v10-hello, .v10-empty .v10-kicker) { color: var(--ny-gold); }
+.t321-v10.v10--ny :is(.v10-head, .v10-empty) .v10-title { color: #fff; }
+.t321-v10.v10--ny :is(.v10-head, .v10-empty) .v10-lede { color: rgba(255, 255, 255, 0.86); }
+/* The course overview is written in the LMS and can bring its own colours. */
+.t321-v10.v10--ny .v10-overview :not(a) { color: inherit !important; background: none !important; }
+.t321-v10.v10--ny .v10-overview a { color: #8fe3f7 !important; background: none !important; }
+.t321-v10.v10--ny .v10-head .v10-rating { color: rgba(255, 255, 255, 0.8); }
+.t321-v10.v10--ny :is(.v10-head .v10-rating, .v10-benefits) strong { color: #fff; }
+.t321-v10.v10--ny .v10-benefits li { color: rgba(255, 255, 255, 0.8); }
+.t321-v10.v10--ny .v10-benefits i { color: var(--ny-gold); }
+.t321-v10.v10--ny .v10-section--ribbons { position: relative; isolation: isolate; }
+.t321-v10.v10--ny .v10-closer { position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(800px 420px at 84% 0%, rgba(38, 96, 178, 0.4), transparent 66%), linear-gradient(180deg, #050d1f, #0a1b38); }
+
+/* ── /california-rbs ────────────────────────────────────────────────────── */
+.t321-rbs.rbs--ny .rbs-hero { padding-bottom: 214px; border-bottom-color: transparent; background: var(--ny-night); }
+.t321-rbs.rbs--ny .rbs-hero::before { content: none; }
+.t321-rbs.rbs--ny :is(.rbs-hero__title, .rbs-hero__price strong, .rbs-hero__how) { color: #fff; }
+.t321-rbs.rbs--ny .rbs-hero__how { text-decoration-color: rgba(255, 255, 255, 0.45); }
+.t321-rbs.rbs--ny .rbs-hero__lede { color: rgba(255, 255, 255, 0.86); }
+.t321-rbs.rbs--ny .rbs-hero__price { color: rgba(255, 255, 255, 0.74); }
+.t321-rbs.rbs--ny .rbs-hero__trust { color: rgba(255, 255, 255, 0.82); }
+.t321-rbs.rbs--ny .rbs-hero__trust :is(.fa-lock, .fa-bolt) { color: var(--ny-gold); }
+.t321-rbs.rbs--ny .rbs-hero__cards i { color: rgba(255, 255, 255, 0.9); }
+.t321-rbs.rbs--ny .rbs-hero__proof { border-top-color: rgba(255, 255, 255, 0.2); }
+.t321-rbs.rbs--ny .rbs-hero__proof li { color: rgba(255, 255, 255, 0.9); }
+.t321-rbs.rbs--ny .rbs-hero__proof i { color: #6fdcaa; }
+/* "Get my certificate": navy would melt into the night, so here it's flat gold. */
+.t321-rbs.rbs--ny .rbs-namebar--cta button { padding: 13px 26px; font-size: 0.98rem; color: #0b2340; background: #f3cf7a; box-shadow: none; transition: background 0.15s, transform 0.15s; }
+.t321-rbs.rbs--ny .rbs-namebar--cta button::after { content: none; }
+.t321-rbs.rbs--ny .rbs-namebar--cta button:hover { background: #f8dd9c; filter: none; }
+.t321-rbs.rbs--ny .rbs-namebar--cta button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.t321-rbs.rbs--ny .rbs-how { position: relative; isolation: isolate; }
+@media (max-width: 939.98px) { .t321-rbs.rbs--ny .rbs-hero { padding-top: 30px; padding-bottom: 226px; } }
+
+/* On the checkout pages the content column is narrower than the ribbons need below this. */
+@media (max-width: 1439.98px) { :is(.v10--ny, .rbs--ny) .ny-ribs { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-foil, .ny-hi__words, .ny-hi__year, .ny-year img, .ny-yacht, .ny-yacht img, .ny-pop i, .v5--ny .v5-course:hover .v5-course__media::after { animation: none; }
+  .ny-bar__art img { animation: none; transform: translateY(-50%); }
+  .ny-hi__digit.is-rolling > span { animation: none; transform: translateY(-100%); }
+  .ny-pop, .ny-hi__year img { display: none; }
+  .ny-rib { transition: none; }
+}

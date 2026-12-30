@@ -19,12 +19,14 @@ import RevealOnScroll from "./RevealOnScroll";
 import FallTheme, { FallPageLeaves, RbsPumpkins } from "./FallTheme";
 import { isRbsFall } from "./fall";
 import RbsFallBar from "./RbsFallBar";
-import { RbsHolidayBar, HolidayHowDecor } from "./HolidayTheme";
+import { HolidayHowDecor } from "./HolidayTheme";
 import RbsChristmasBar from "./RbsChristmasBar";
-import { HolidayHeroDecor, HolidayPageFlakes } from "@/components/holiday/HolidayKit";
+import { HolidayPageFlakes } from "@/components/holiday/HolidayKit";
 import { RbsChristmasPieces } from "@/components/holiday/ChristmasNight";
 import { ChristmasNightSky } from "@/components/v5/HomeHoliday";
-import { HOME_HOLIDAY_PROMO, holidayFromParam, newYearFor, rbsDefaultHoliday } from "@/components/holiday/holiday";
+import { HOME_HOLIDAY_PROMO, holidayFromParam, rbsDefaultHoliday } from "@/components/holiday/holiday";
+import NightScene from "@/components/newyear/NightScene";
+import { RbsNewYearPieces } from "@/components/newyear/LandingNewYear";
 import "./rbs.css";
 
 // California RBS — the ad landing page. Where visitors land after clicking a
@@ -88,7 +90,7 @@ const FAQ = [
 // list price changes in the LMS this code has to change with it. (RBS20, the
 // earlier 20% code, still exists in the LMS and still works as ?promo=RBS20.)
 //
-// With the Christmas look on, the Christmas code (HOLIDAY20) is applied instead
+// With the Christmas or New Year look on, the holiday code (HOLIDAY20) is applied instead
 // while it's active in the LMS; see christmasPromoLive.
 const RBS_AUTO_PROMO = "RBS1399";
 
@@ -189,7 +191,6 @@ export default async function CaliforniaRbsLanding({
   // switch is in holiday.ts). ?event=off = the plain page. Never together with
   // the Thanksgiving look.
   const holiday = fall ? null : sp.event === undefined ? rbsDefaultHoliday() : holidayFromParam(one(sp.event));
-  const holidayYear = newYearFor();
   // Studio copy (California RBS Ad Page). Blank fields keep the built-ins below.
   const cms = await getCaRbsPage().catch(() => null);
   // No ids in the link → Studio's "Courses to sell", else the LMS's RBS course.
@@ -201,7 +202,7 @@ export default async function CaliforniaRbsLanding({
     getSiteSettings().catch(() => null),
     getTestimonials().catch(() => [] as Testimonial[]),
     getEnrollmentPage().catch(() => null),
-    holiday === "christmas" && !linkPromo ? christmasPromoLive() : null
+    holiday && !linkPromo ? christmasPromoLive() : null
   ]);
   // "Often added": Studio's own picks for this page, else the same as /enrollment.
   const popularIds = cms?.popularCourseIds.length ? cms.popularCourseIds : (enrollmentPage?.popularCourseIds ?? []);
@@ -270,28 +271,20 @@ export default async function CaliforniaRbsLanding({
       ];
 
   return (
-    <div className={`t321-rbs${fall ? " rbs--fall" : ""}${holiday ? ` rbs--hol rbs--hol-${holiday}` : ""}`}>
+    <div className={`t321-rbs${fall ? " rbs--fall" : ""}${holiday === "newyear" ? " rbs--ny" : holiday ? ` rbs--hol rbs--hol-${holiday}` : ""}`}>
       {/* Landing page: the site header/footer step aside so the only way
           forward is the checkout. */}
       <style>{`.t321-mkt-header,.t321-mkt-footer{display:none !important;}`}</style>
 
       {/* Thanksgiving offer bar (live THANKSGIVING code from the LMS). */}
       {fall && <RbsFallBar />}
-      {/* Christmas: the homepage's red bar with the code that's already in the
-          price shown (HOLIDAY20 while it's live, else the page's own), as
-          applied. New Year: the greeting bar. */}
-      {holiday === "christmas" && (
+      {/* Christmas / New Year: the homepage's bar with the code that's already in
+          the price shown (HOLIDAY20 while it's live, else the page's own), as
+          applied. */}
+      {holiday && (
         <RbsChristmasBar
-          promo={saving > 0 ? { code: arrivalPromo.toUpperCase(), offer: offerLabel, rest: " your training" } : null}
-        />
-      )}
-      {holiday === "newyear" && (
-        <RbsHolidayBar
           kind={holiday}
-          year={holidayYear}
-          isRbs={isRbs}
-          promoCode={courses.length ? RBS_AUTO_PROMO : ""}
-          courseIds={courses.map((c) => c.id)}
+          promo={saving > 0 ? { code: arrivalPromo.toUpperCase(), offer: offerLabel, rest: " your training" } : null}
         />
       )}
 
@@ -339,9 +332,9 @@ export default async function CaliforniaRbsLanding({
       <section className="rbs-hero" aria-labelledby="rbs-hero-title">
         {/* Thanksgiving decoration behind the hero (no promo); ends by itself. */}
         {fall && <FallTheme />}
-        {/* Christmas: the homepage's night scene. New Year: lights and confetti. */}
+        {/* Christmas / New Year: the homepage's night scenes. */}
         {holiday === "christmas" && <ChristmasNightSky />}
-        {holiday === "newyear" && <HolidayHeroDecor kind={holiday} />}
+        {holiday === "newyear" && <NightScene kind="rbs" />}
         <div className="rbs-wrap rbs-hero__grid">
           <div className="rbs-hero__copy">
             <p className="rbs-hero__eyebrow">
@@ -410,7 +403,7 @@ export default async function CaliforniaRbsLanding({
           </div>
           {/* Live certificate: their name fills in as they type, then it
               carries into the checkout (HeroCertificate.tsx). */}
-          <HeroCertificate courseTitle={heroCertTitle} showChipA={isRbs} fall={fall} holiday={holiday === "christmas" ? null : holiday} holidayYear={holidayYear} />
+          <HeroCertificate courseTitle={heroCertTitle} showChipA={isRbs} fall={fall} />
         </div>
       </section>
 
@@ -471,7 +464,7 @@ export default async function CaliforniaRbsLanding({
         </div>
         {/* Thanksgiving: a pumpkin pair resting on the section's bottom edge. */}
         {fall && <RbsPumpkins className="rbs-fall-patch--how" />}
-        {holiday && <HolidayHowDecor kind={holiday} />}
+        {holiday === "christmas" && <HolidayHowDecor kind={holiday} />}
       </section>
 
       {/* ⑤ Enroll — the checkout (every "Enroll now" button lands here). */}
@@ -493,7 +486,7 @@ export default async function CaliforniaRbsLanding({
               stateCode={linkState}
               isRbsDefault={isRbs}
               fall={fall}
-              holiday={holiday}
+              holiday={holiday === "christmas" ? holiday : null}
               review={
                 quote?.quote
                   ? { text: quote.quote, name: quote.name, role: [quote.role, quote.company].filter(Boolean).join(", ") }
@@ -517,7 +510,8 @@ export default async function CaliforniaRbsLanding({
       <RevealOnScroll />
       {fall && <FallPageLeaves />}
       {holiday === "christmas" && <RbsChristmasPieces />}
-      {holiday && <HolidayPageFlakes kind={holiday} watch=".t321-rbs .rbs-hero, .t321-rbs #rbs-checkout" />}
+      {holiday === "newyear" && <RbsNewYearPieces />}
+      {holiday === "christmas" && <HolidayPageFlakes kind={holiday} watch=".t321-rbs .rbs-hero, .t321-rbs #rbs-checkout" />}
 
       {quote && (
         <section className="rbs-section rbs-section--tint rbs-section--quote" aria-label="What learners say">

@@ -4,101 +4,13 @@
 // shared parts (bar, hero lights and snow/confetti, page flakes) live in
 // components/holiday/HolidayKit. Shown ONLY with ?event=christmas|newyear
 // (the page decides on the server). Nothing here touches prices or payment.
-//   - RbsHolidayBar      the bar, with this page's promo (RBS20) on a ticket
-//                        while the LMS says it's live for these courses;
-//                        "Apply code" puts it in the checkout (like the
-//                        Thanksgiving bar) and scrolls there;
 //   - HolidayCertDecor   hanging baubles (Christmas) or a gold "Hello 20XX"
 //                        seal (New Year) on the certificate's free top-right;
 //   - HolidayHowDecor    wrapped gifts (Christmas) or fireworks (New Year);
 //   - HolidayReviewDecor a holly sprig / gold sparkles on the review card.
 
-import { useEffect, useState } from "react";
-import { HolidayBar, Sparkle, holCss, scrollToId } from "@/components/holiday/HolidayKit";
+import { Sparkle, holCss } from "@/components/holiday/HolidayKit";
 import type { RbsHoliday } from "@/components/holiday/holiday";
-import { RBS_PROMO_EVENT } from "./RbsFallBar";
-
-/* ── Bar ─────────────────────────────────────────────────────────────── */
-
-/**
- * The page's promo, but only once the LMS confirms it's live for these
- * courses (the same quote the checkout uses). null = not live → no offer.
- */
-function useLivePromo(code: string, courseIds: number[]) {
-  const [live, setLive] = useState<{ code: string; offer: string; rest: string } | null | undefined>(code ? undefined : null);
-  const key = courseIds.join(",");
-  useEffect(() => {
-    if (!code) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/ads/ca-rbs/quote", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ promo_code: code, course_ids: key ? key.split(",").map(Number) : [] })
-        });
-        const d = (await res.json()) as { subtotal?: number; discount?: number; promo?: { name?: string } | null };
-        if (cancelled) return;
-        const subtotal = Number(d.subtotal) || 0;
-        const discount = Number(d.discount) || 0;
-        setLive(
-          res.ok && d.promo && subtotal > 0 && discount > 0
-            ? { code: d.promo.name || code, offer: `${Math.round((discount / subtotal) * 100)}% off`, rest: "" }
-            : null
-        );
-      } catch {
-        if (!cancelled) setLive(null);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [code, key]);
-  return live;
-}
-
-export function RbsHolidayBar({
-  kind,
-  year,
-  isRbs,
-  promoCode = "",
-  courseIds = []
-}: {
-  kind: RbsHoliday;
-  year: number;
-  isRbs: boolean;
-  /** The page's automatic promo (RBS20): on a ticket only while the LMS says it's live. */
-  promoCode?: string;
-  courseIds?: number[];
-}) {
-  const live = useLivePromo(promoCode, courseIds);
-  const [applied, setApplied] = useState(false);
-  const message =
-    kind === "newyear"
-      ? `Start ${year} certified — ${isRbs ? "complete your California RBS training" : "finish your training"} online today.`
-      : `Give yourself the gift of certification — ${isRbs ? "get RBS certified" : "get certified"} online today.`;
-  const offer = live ? { ...live, rest: isRbs ? " your California RBS training" : " your training" } : null;
-  return (
-    <HolidayBar
-      kind={kind}
-      year={year}
-      message={message}
-      offer={offer}
-      applied={applied}
-      onApply={() => {
-        if (!live) return;
-        // Same as the Thanksgiving bar: into the checkout's promo field
-        // (re-applies it if the buyer removed it), then scroll there.
-        window.dispatchEvent(new CustomEvent(RBS_PROMO_EVENT, { detail: { code: live.code } }));
-        setApplied(true);
-        scrollToId("rbs-checkout");
-      }}
-      ctaLabel="Get certified"
-      onCta={() => scrollToId("rbs-checkout")}
-      dismissKey="t321.ca-rbs.holiday.dismissed"
-    />
-  );
-}
 
 /* ── Certificate ─────────────────────────────────────────────────────── */
 

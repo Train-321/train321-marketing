@@ -44,7 +44,7 @@ import "./holiday-home.css";
  * A slot just above the site header, made only while the event is on and
  * removed again on the way out — the layout itself never changes.
  */
-function useTopSlot(): HTMLElement | null {
+export function useTopSlot(): HTMLElement | null {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
     const header = document.querySelector(".t321-mkt-header");

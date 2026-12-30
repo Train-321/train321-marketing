@@ -8,10 +8,12 @@ import { resolveTestTarget, withStageApi, type TestTarget } from "./stageApi";
 import CourseCertificate from "@/components/CourseCertificate";
 import QuickBuy, { DEFAULT_BENEFITS } from "./QuickBuy";
 import EnrollHolidayBar from "./EnrollHolidayBar";
-import { HolidayHeroDecor, HolidayPageFlakes } from "@/components/holiday/HolidayKit";
+import { HolidayPageFlakes } from "@/components/holiday/HolidayKit";
 import { EnrollChristmasPieces } from "@/components/holiday/ChristmasNight";
 import { ChristmasNightSky } from "@/components/v5/HomeHoliday";
-import { enrollmentDefaultHoliday, holidayFromParam, newYearFor } from "@/components/holiday/holiday";
+import { enrollmentDefaultHoliday, holidayFromParam } from "@/components/holiday/holiday";
+import NightScene from "@/components/newyear/NightScene";
+import { EnrollNewYearPieces } from "@/components/newyear/LandingNewYear";
 import "./marketing-v10.css";
 
 // v10: the email-to-checkout landing page. One link in a campaign email —
@@ -143,23 +145,23 @@ async function renderLanding(sp: SearchParams, target: TestTarget) {
     ? STAGING_TEST_PK
     : process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || STAGING_TEST_PK;
 
-  // Christmas (the homepage's night scene) / New Year look: decoration only. Prices, promo codes, the form
+  // Christmas / New Year look (the homepage's night scenes): decoration only. Prices, promo codes, the form
   // and payment are untouched. On by default until Christmas Day ends (the
   // switch is in components/holiday/holiday.ts); an ?event= in the link wins,
   // so ?event=off shows the plain page.
   const holiday = sp.event === undefined ? enrollmentDefaultHoliday() : holidayFromParam(one(sp.event));
-  const holidayYear = newYearFor();
-  const heroDecor = holiday === "christmas" ? <ChristmasNightSky /> : holiday ? <HolidayHeroDecor kind={holiday} /> : null;
+  const heroDecor = holiday === "christmas" ? <ChristmasNightSky /> : holiday === "newyear" ? <NightScene kind="enroll" /> : null;
+  const holidayClass = holiday === "newyear" ? " v10--ny" : holiday ? ` v10--hol v10--hol-${holiday}` : "";
   // The state picker and partner-site steps have no checkout card to jump to.
   const hasCheckout = courses.length > 0 || !(needsState || (group?.state && group.redirectHref));
 
   return (
-    <div className={`t321-v10${holiday ? ` v10--hol v10--hol-${holiday}` : ""}`}>
+    <div className={`t321-v10${holidayClass}`}>
       {/* Landing page: the site's own header/footer are swapped for a slim
           one, so the only way forward is the checkout. */}
       <style>{`.t321-mkt-header,.t321-mkt-footer{display:none !important;}`}</style>
 
-      {holiday && hasCheckout && <EnrollHolidayBar kind={holiday} year={holidayYear} canApply={courses.length > 0 && !testMode} />}
+      {holiday && hasCheckout && <EnrollHolidayBar kind={holiday} canApply={courses.length > 0 && !testMode} />}
 
       <header className="v10-top">
         <div className="v10-wrap v10-top__inner">
@@ -297,7 +299,7 @@ async function renderLanding(sp: SearchParams, target: TestTarget) {
             </section>
           )}
 
-          <section className={`v10-section${holiday === "christmas" ? " v10-section--gifts" : ""}`}>
+          <section className={`v10-section${holiday === "christmas" ? " v10-section--gifts" : holiday === "newyear" ? " v10-section--ribbons" : ""}`}>
             <div className="v10-wrap">
               <h2 className="v10-h2">Certified today, in three steps</h2>
               <ol className="v10-steps">
@@ -356,9 +358,10 @@ async function renderLanding(sp: SearchParams, target: TestTarget) {
         </>
       )}
 
+      {holiday === "newyear" && <EnrollNewYearPieces />}
       {/* Faint snow lower down; off while the hero (and so the checkout) is on screen. */}
       {holiday === "christmas" && <EnrollChristmasPieces />}
-      {holiday && <HolidayPageFlakes kind={holiday} watch=".t321-v10 .v10-hero" />}
+      {holiday === "christmas" && <HolidayPageFlakes kind={holiday} watch=".t321-v10 .v10-hero" />}
 
       <footer className="v10-foot">
         <div className="v10-wrap v10-foot__inner">

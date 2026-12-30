@@ -45,13 +45,16 @@ export default function HeroV5({
   audience,
   onAudience,
   home,
-  decor
+  decor,
+  greeting
 }: {
   audience: Audience;
   onAudience: (a: Audience) => void;
   home: HomePage | null;
   /** Seasonal art layered over the backdrop (e.g. the Halloween event). */
   decor?: ReactNode;
+  /** Seasonal line over the headline (e.g. "Happy New Year 2027"). */
+  greeting?: ReactNode;
 }) {
   // Studio copy wins, in the canonical home page's order: the per-audience
   // block, then the legacy single-hero fields, then the defaults above. A
@@ -108,6 +111,8 @@ export default function HeroV5({
               <i className="fas fa-users" aria-hidden="true" /> For my team
             </button>
           </div>
+
+          {greeting}
 
           <p className="v5-hero__eyebrow" key={`eb-${audience}`}>
             <span className="v5-dot" aria-hidden="true" />
