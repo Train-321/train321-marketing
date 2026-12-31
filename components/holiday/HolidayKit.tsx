@@ -27,12 +27,14 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /* ── Switch ─────────────────────────────────────────────────────────────── */
 
 /**
- * ?event=christmas|newyear in the browser URL (after mount; null before).
+ * ?event=christmas|newyear in the browser URL (after mount; `initial` before).
  * `forced` (the homepage at "/"): with no ?event= at all, the homepage's
  * default look (homeDefaultHoliday). Any ?event= in the link always wins.
+ * `initial`: the look the server already rendered, so the page doesn't change
+ * in front of the visitor.
  */
-export function useHolidayParam(forced = false): RbsHoliday | null {
-  const [kind, setKind] = useState<RbsHoliday | null>(null);
+export function useHolidayParam(forced = false, initial: RbsHoliday | null = null): RbsHoliday | null {
+  const [kind, setKind] = useState<RbsHoliday | null>(initial);
   useEffect(() => {
     const raw = new URLSearchParams(window.location.search).get("event");
     setKind(raw === null && forced ? homeDefaultHoliday() : holidayFromParam(raw));

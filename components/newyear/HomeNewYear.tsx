@@ -1,16 +1,16 @@
 "use client";
 
-// New Year on the homepage — with ?event=newyear only (HomeV5 decides and loads
-// this file only then). Look only: prices, cart and checkout are untouched, and
+// New Year on the homepage — in season, or with ?event=newyear (HomeV5 decides
+// and loads this file only then). Look only: prices, cart and checkout are untouched, and
 // "Apply code" puts HOLIDAY20 in the cart the same way the Christmas bar does.
 //   - default (HomeNewYear)  the offer bar above the site header and the other
 //                            sections: ribbons at the page edges, the map card,
-//                            fireworks on the numbers band, the closing night;
+//                            fireworks on the dark bands, the closing night;
 //   - HomeNewYearHero        the night scene behind the hero;
 //   - HomeNewYearGreeting    "Happy New Year 2027" over the headline;
 //   - HomeNewYearPanel       the gold year on the course finder's map card.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Alex_Brush } from "next/font/google";
 import { useCart } from "@/components/cart/CartContext";
@@ -212,6 +212,42 @@ function MapNight() {
   );
 }
 
+/* ── The other sections ─────────────────────────────────────────────────── */
+
+// On the dark team section: around the dashboard and clear of the list.
+const teamSpots = (w: number, h: number): Spot[] =>
+  window.innerWidth >= 992
+    ? [
+        [w * 0.965, h * 0.13, 340],
+        [w * 0.485, h * 0.1, 230],
+        [w * 0.955, h * 0.9, 280]
+      ]
+    : [
+        [w * 0.9, h * 0.05, 210],
+        [w * 0.06, h * 0.52, 180]
+      ];
+
+/**
+ * Like AttachAll, but as the section's first child: painted under the content
+ * without a stacking context. The quotes open their full-screen dialog from
+ * inside the section, and a stacking context would trap it under the header.
+ */
+function AttachFirst({ to, children }: { to: string; children: ReactNode }) {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const section = document.querySelector(to);
+    if (!section) return;
+    const el = document.createElement("div");
+    section.prepend(el);
+    setHost(el);
+    return () => {
+      setHost(null);
+      el.remove();
+    };
+  }, [to]);
+  return host && createPortal(children, host);
+}
+
 export default function HomeNewYear() {
   return (
     <>
@@ -220,7 +256,22 @@ export default function HomeNewYear() {
         <Ribbons />
       </AttachAll>
       <AttachAll to=".v5--ny .v5-explorer">
-        <Ribbons phoneOnly />
+        <Ribbons look="flip" />
+      </AttachAll>
+      <AttachAll to=".v5--ny .v5-popular">
+        <Ribbons look="corner" />
+      </AttachAll>
+      <AttachAll to=".v5--ny .v5-roles">
+        <Ribbons />
+      </AttachAll>
+      <AttachFirst to=".v5--ny .v5-quotes">
+        <Ribbons look="flip" />
+      </AttachFirst>
+      <AttachAll to=".v5--ny .v5-faq">
+        <Ribbons look="ends" />
+      </AttachAll>
+      <AttachAll to=".v5--ny .v5-teams">
+        <BandFireworks spots={teamSpots} />
       </AttachAll>
       <AttachAll to=".v5--ny .v5-statepanel__map">
         <MapNight />

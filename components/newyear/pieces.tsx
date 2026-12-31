@@ -7,10 +7,15 @@ import { startFireworks, type Spot } from "./engine";
 import "./newyear.css";
 
 /**
- * White & gold: real curled ribbons in a light section's top corners. They drop
- * in once, when the section comes into view.
+ * White & gold: real curled ribbons at a light section's edges. They drop in
+ * once, when the section comes into view. `look` keeps neighbouring sections
+ * from being the same:
+ *   (none)   both top corners
+ *   "flip"   both top corners, mirrored
+ *   "corner" just the first curl in each corner, for a heading on the left
+ *   "ends"   top right, and one curl bottom left
  */
-export function Ribbons({ phoneOnly = false }: { phoneOnly?: boolean }) {
+export function Ribbons({ look }: { look?: "flip" | "corner" | "ends" }) {
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -28,7 +33,7 @@ export function Ribbons({ phoneOnly = false }: { phoneOnly?: boolean }) {
     return () => o.disconnect();
   }, []);
   return (
-    <div ref={ref} className={`ny-ribs${phoneOnly ? " ny-ribs--phone" : ""}${shown ? " is-in" : ""}`} aria-hidden="true">
+    <div ref={ref} className={`ny-ribs${look ? ` ny-ribs--${look}` : ""}${shown ? " is-in" : ""}`} aria-hidden="true">
       <span className="ny-rib ny-rib--l" />
       <span className="ny-rib ny-rib--r" />
     </div>
@@ -48,8 +53,8 @@ const bandSpots = (w: number, h: number): Spot[] =>
       ];
 
 /** Fireworks behind a dark band. */
-export function BandFireworks() {
+export function BandFireworks({ spots = bandSpots }: { spots?: (w: number, h: number) => Spot[] }) {
   const layer = useRef<HTMLDivElement>(null);
-  useEffect(() => (layer.current ? startFireworks(layer.current, bandSpots, { every: 3000 }) : undefined), []);
+  useEffect(() => (layer.current ? startFireworks(layer.current, spots, { every: 3000 }) : undefined), [spots]);
   return <div ref={layer} className="ny-fx ny-fx--band" aria-hidden="true" />;
 }

@@ -4,6 +4,7 @@ import HomeV5 from "@/components/v5/HomeV5";
 import JsonLd from "@/components/JsonLd";
 import { WEBSITE_LD } from "@/lib/seo";
 import { getMarketplaceCatalog } from "@/lib/newFeatures";
+import { homeDefaultHoliday } from "@/components/holiday/holiday";
 import {
   getCourses,
   getTestimonials,
@@ -68,6 +69,7 @@ export default async function Page() {
           phone={settings.phone || "561-325-7300"}
           email={settings.email || "info@train321.com"}
           forceEvent
+          startHoliday={homeDefaultHoliday()}
         />
       </>
     );

@@ -187,8 +187,8 @@ export default async function CaliforniaRbsLanding({
   // Thanksgiving look (no promo) until the homepage's fall end date (fall.ts).
   const fall = isRbsFall();
   // Christmas / New Year look — when the link asks for it (?event=christmas or
-  // ?event=newyear), and Christmas by default until Christmas Day ends (the
-  // switch is in holiday.ts). ?event=off = the plain page. Never together with
+  // ?event=newyear), else the one in season (switches and end dates: the
+  // holiday.ts file). ?event=off = the plain page. Never together with
   // the Thanksgiving look.
   const holiday = fall ? null : sp.event === undefined ? rbsDefaultHoliday() : holidayFromParam(one(sp.event));
   // Studio copy (California RBS Ad Page). Blank fields keep the built-ins below.

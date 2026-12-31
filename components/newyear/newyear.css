@@ -1,7 +1,7 @@
 /* New Year look: a New York night with gold fireworks, and white & gold ribbons
    on the light sections. Loaded with its components (components/newyear).
    Every rule needs one of the theme's own .ny-* elements or the page wrapper's
-   .v5--ny / .v10--ny / .rbs--ny class, which exist only with ?event=newyear —
+   .v5--ny / .v10--ny / .rbs--ny class, which exist only with the New Year look —
    so the normal pages, and the Christmas look, are never affected.
    Photos: public/img/newyear. */
 
@@ -146,11 +146,17 @@
   --m: linear-gradient(270deg, #000 118px, transparent 179px), linear-gradient(180deg, #000 300px, transparent 330px);
 }
 .ny-ribs.is-in .ny-rib { opacity: 1; transform: none; }
-.ny-ribs--phone { display: none; }
+/* Looks (pieces.tsx) */
+.ny-ribs--flip { transform: scaleX(-1); }
+.ny-ribs--corner { height: 130px; } /* only the first curl of each */
+.ny-ribs--ends { height: auto; bottom: 0; }
+.ny-ribs--ends .ny-rib--l { top: auto; bottom: 0; height: 130px; -webkit-mask-image: none; mask-image: none; transform: translateY(46px) scaleY(-1); }
+.ny-ribs--ends.is-in .ny-rib--l { transform: scaleY(-1); }
+@media (max-width: 1439.98px) { .ny-ribs--corner .ny-rib--l { display: none; } }
 @media (min-width: 992px) and (max-width: 1199.98px) { .ny-rib--l { left: -84px; } .ny-rib--r { right: -70px; } }
 @media (max-width: 991.98px) {
-  .ny-ribs { height: 122px; }
-  .ny-ribs--phone { display: block; }
+  .ny-ribs, .ny-ribs--corner { height: 122px; }
+  .ny-ribs--ends .ny-rib--l { display: none; }
   .ny-rib { height: 122px; }
   .ny-rib--l { left: -6px; width: 121px; background-size: 121px auto; --m: linear-gradient(90deg, #000 96px, transparent 120px), linear-gradient(180deg, #000 78%, transparent 97%); }
   .ny-rib--r { width: 82px; background-size: 107px auto; --m: linear-gradient(270deg, #000 62px, transparent 81px), linear-gradient(180deg, #000 78%, transparent 97%); }
@@ -236,12 +242,15 @@
 @media (max-width: 991.98px) { .v5.v5--ny :is(.v5-hero, .v5-final) { padding-bottom: 236px; } }
 
 /* ── Homepage: course finder ────────────────────────────────────────────── */
-.v5.v5--ny :is(.v5-pillars-sec, .v5-how) { position: relative; isolation: isolate; overflow: hidden; }
-.v5.v5--ny .v5-explorer { position: relative; isolation: isolate; }
+.v5.v5--ny :is(.v5-pillars-sec, .v5-how, .v5-popular, .v5-roles, .v5-teams) { position: relative; isolation: isolate; overflow: hidden; }
+.v5.v5--ny :is(.v5-explorer, .v5-faq) { position: relative; isolation: isolate; }
+/* No stacking context here: the quotes' full-screen dialog is inside (see AttachFirst). */
+.v5.v5--ny .v5-quotes .ny-ribs { z-index: auto; }
+.v5.v5--ny .v5-quotes > .v5-container { position: relative; }
 .v5.v5--ny .v5-explorer__side { z-index: 3; }
 @media (max-width: 991.98px) {
   .v5.v5--ny .v5-explorer__side { position: relative; }
-  .v5.v5--ny :is(.v5-explorer, .v5-pillars-sec, .v5-how) { padding-top: 84px; }
+  .v5.v5--ny :is(.v5-explorer, .v5-pillars-sec, .v5-how, .v5-popular, .v5-roles, .v5-quotes, .v5-faq) { padding-top: 84px; }
 }
 .ny-defs { position: absolute; }
 /* The gold year on the card's top edge: under the state's label, never over it. */

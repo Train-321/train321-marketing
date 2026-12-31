@@ -41,15 +41,15 @@ import HomeHolidayBar, {
   HomeSnowfall
 } from "./HomeHoliday";
 import { useHolidayParam } from "@/components/holiday/HolidayKit";
-import { newYearFor } from "@/components/holiday/holiday";
+import { newYearFor, type RbsHoliday } from "@/components/holiday/holiday";
 import { useChristmas2 } from "./christmas2/event";
 import { C2Bar, C2HeroDecor, C2PanelDecor, C2PanelHangs, C2SaleCard, C2Sections } from "./christmas2/Christmas2";
 
 // New Year (components/newyear) is loaded only when the page shows it.
-const HomeNewYear = dynamic(() => import("@/components/newyear/HomeNewYear"), { ssr: false });
-const HomeNewYearHero = dynamic(() => import("@/components/newyear/HomeNewYear").then((m) => m.HomeNewYearHero), { ssr: false });
-const HomeNewYearGreeting = dynamic(() => import("@/components/newyear/HomeNewYear").then((m) => m.HomeNewYearGreeting), { ssr: false });
-const HomeNewYearPanel = dynamic(() => import("@/components/newyear/HomeNewYear").then((m) => m.HomeNewYearPanel), { ssr: false });
+const HomeNewYear = dynamic(() => import("@/components/newyear/HomeNewYear"));
+const HomeNewYearHero = dynamic(() => import("@/components/newyear/HomeNewYear").then((m) => m.HomeNewYearHero));
+const HomeNewYearGreeting = dynamic(() => import("@/components/newyear/HomeNewYear").then((m) => m.HomeNewYearGreeting));
+const HomeNewYearPanel = dynamic(() => import("@/components/newyear/HomeNewYear").then((m) => m.HomeNewYearPanel));
 
 type CompanyStat = { value: string; label: string };
 
@@ -66,6 +66,8 @@ export type HomeV5Props = {
   /** Force the Halloween event on even without ?event=halloween in the URL —
       used by the homepage takeover that renders this page at "/". */
   forceEvent?: boolean;
+  /** The seasonal look the server renders the page with (see useHolidayParam). */
+  startHoliday?: RbsHoliday | null;
 };
 
 const POPULAR_SLUGS = ["food-handler", "alcohol", "food-manager", "sexual-harassment", "tabc", "rbs"];
@@ -80,7 +82,8 @@ export default function HomeV5({
   marketplace,
   phone,
   email,
-  forceEvent = false
+  forceEvent = false,
+  startHoliday = null
 }: HomeV5Props) {
   const { buyer, setAudience: setCartAudience } = useCart();
   const [audience, setAudienceState] = useState<Audience>("self");
@@ -115,9 +118,9 @@ export default function HomeV5({
   const fallLive = useFall(forceEvent);
   const fall = !halloween && fallLive;
   // Christmas / New Year look: with ?event=christmas or ?event=newyear, and on
-  // "/" by default while HOME_CHRISTMAS_ENABLED is on (components/holiday/
-  // holiday.ts). Never alongside Halloween or Thanksgiving.
-  const holidayAsked = useHolidayParam(forceEvent);
+  // "/" by default while it's in season (components/holiday/holiday.ts).
+  // Never alongside Halloween or Thanksgiving.
+  const holidayAsked = useHolidayParam(forceEvent, startHoliday);
   // ?event=christmas2: the daylight, American Christmas look (components/v5/christmas2).
   const c2Asked = useChristmas2();
   const c2 = !halloween && !fall && c2Asked;

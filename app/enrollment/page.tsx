@@ -146,7 +146,7 @@ async function renderLanding(sp: SearchParams, target: TestTarget) {
     : process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || STAGING_TEST_PK;
 
   // Christmas / New Year look (the homepage's night scenes): decoration only. Prices, promo codes, the form
-  // and payment are untouched. On by default until Christmas Day ends (the
+  // and payment are untouched. On by default while in season (the
   // switch is in components/holiday/holiday.ts); an ?event= in the link wins,
   // so ?event=off shows the plain page.
   const holiday = sp.event === undefined ? enrollmentDefaultHoliday() : holidayFromParam(one(sp.event));
