@@ -249,7 +249,8 @@
 .v5.v5--ny .v5-quotes > .v5-container { position: relative; }
 .v5.v5--ny .v5-explorer__side { z-index: 3; }
 @media (max-width: 991.98px) {
-  .v5.v5--ny .v5-explorer__side { position: relative; }
+  /* top: the desktop column is sticky; without this its offset would push the card onto the courses. */
+  .v5.v5--ny .v5-explorer__side { position: relative; top: auto; margin-top: 16px; }
   .v5.v5--ny :is(.v5-explorer, .v5-pillars-sec, .v5-how, .v5-popular, .v5-roles, .v5-quotes, .v5-faq) { padding-top: 84px; }
 }
 .ny-defs { position: absolute; }

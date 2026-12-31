@@ -57,9 +57,10 @@ export default function TeamsSplit({ onAudience }: { onAudience: (a: "team") => 
             <Link href="/demo" className="v5-btn v5-btn--accent">
               Book a 15-minute demo <i className="fas fa-arrow-right" aria-hidden="true" />
             </Link>
-            <button type="button" className="v5-btn v5-btn--glass" onClick={() => onAudience("team")}>
+            {/* Switches to team mode and opens the plans: the switch alone shows nothing down here. */}
+            <Link href="/services" className="v5-btn v5-btn--glass" onClick={() => onAudience("team")}>
               See team pricing
-            </button>
+            </Link>
           </div>
         </Reveal>
 
